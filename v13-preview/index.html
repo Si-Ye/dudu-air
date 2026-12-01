@@ -8,8 +8,8 @@
     <meta name="dudu-club-endpoint" content="wss://duduair-ws.syyun.space/v13-preview/ws" />
     <meta name="theme-color" content="#152e39" />
     <title>Dudu Air · 飞行俱乐部 · 空中对决 V13</title>
-    <script type="module" crossorigin src="./assets/index-Zary8a9L.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DMLrfg5d.css">
+    <script type="module" crossorigin src="./assets/index-BXXDdV6G.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BHDu8x26.css">
   </head>
   <body>
     <main>
@@ -90,20 +90,20 @@
             <i></i><span id="camLabel">伴飞视角</span>
           </button>
         </div>
-        <div class="utilityTools" role="group" aria-label="拍照与暂停">
+        <div class="utilityTools" role="group" aria-label="飞行工具">
+          <button id="modeBtn" aria-label="自动航展" title="自动航展" aria-pressed="true"><i class="glyph modeGlyph" aria-hidden="true"></i></button>
           <button id="photoButton" title="拍照模式" aria-label="进入拍照模式"><i class="cameraGlyph" aria-hidden="true"></i></button>
           <button class="play" id="play" aria-label="暂停" title="暂停 / 继续（空格）"><i></i></button>
         </div>
         </div>
         <div id="clubCombatControls" class="commands" role="group" aria-label="驾驶操作">
-          <button id="modeBtn" aria-label="手动驾驶"><i class="glyph modeGlyph" aria-hidden="true"></i></button
-          ><button id="boost" aria-label="按住加速（Shift）" title="加速" data-hold="ShiftLeft"><i class="glyph boostGlyph" aria-hidden="true"></i></button
+          <button id="boost" aria-label="按住加速" title="加速" data-hold="ShiftLeft"><i class="glyph boostGlyph" aria-hidden="true"></i></button
           ><button id="bail" aria-label="弃机跳伞" title="弃机跳伞"><i class="glyph parachuteGlyph" aria-hidden="true"></i></button>
           <button id="stuntToggle" aria-label="打开特技轮盘" title="特技轮盘 · 1–6" aria-haspopup="dialog" aria-controls="stuntWheel" aria-expanded="false"><i class="glyph stuntGlyph" aria-hidden="true"></i></button>
-          <button id="soloFlare" aria-label="干扰弹 1/1（N）" title="干扰弹（N）">✺</button><button id="gunFire" aria-label="按住发射机枪（J）" title="按住发射机枪（J）"><i class="glyph gunGlyph" aria-hidden="true"></i></button>
+          <button id="soloFlare" aria-label="干扰弹 1/1" title="干扰弹"><i class="glyph flareGlyph" aria-hidden="true"></i></button><button id="gunFire" aria-label="按住发射机枪" title="按住发射机枪" aria-keyshortcuts="J"><i class="glyph gunGlyph" aria-hidden="true"></i></button>
           <button id="missileFire" aria-label="发射导弹（K）" title="发射导弹（K）"><i class="glyph missileGlyph" aria-hidden="true"></i></button>
-          <button type="button" data-hud="flare" aria-label="释放干扰弹（N）" title="干扰弹" hidden>✷ <span>干扰弹</span></button>
-          <button type="button" data-hud="lock" aria-label="开启或解除敌机锁定" title="锁定" aria-pressed="false" hidden>◎ <span>锁定</span></button>
+          <button type="button" data-hud="flare" aria-label="释放干扰弹" title="干扰弹" aria-keyshortcuts="N" hidden><i class="glyph flareGlyph" aria-hidden="true"></i><span>干扰弹</span></button>
+          <button type="button" data-hud="lock" aria-label="开启或解除敌机锁定" title="锁定" aria-pressed="false" hidden><i class="glyph lockGlyph" aria-hidden="true"></i><span>锁定</span></button>
         </div>
         <button id="crashRestart"><span class="restartFace"><i class="glyph restartGlyph" aria-hidden="true"></i><span class="recoverFlight">重新起飞</span><span class="recoverCourse">重试挑战</span></span></button>
         <section id="photoUI" hidden aria-label="拍照模式">
@@ -243,10 +243,7 @@
           <dt>Start · View / Share</dt>
           <dd>暂停与继续 / 打开海图</dd>
         </dl>
-        <p>
-          手机横屏和竖屏都可拖动左下摇杆，点右侧曲线图标打开特技轮盘。推得越远，操纵幅度越大。前推低头，后拉抬头。左右压杆滚转，松杆后仍会沿倾斜方向转弯。反向压杆可以回平。落地后摇杆或
-          WASD 控制行走，入水后可划动浮圈。点相机定格画面，选择滤镜和机位。用“我的角度”保存取景，按快门导出无界面的照片。
-        </p>
+        <p>左下摇杆控制飞行和落地移动，前推低头，后拉抬头。摇杆上方是特技和干扰弹。右下大圆键是机枪，旁边是导弹和加速，联机时还可锁定敌机。单机可用顶部的飞机图标切换自动航展。点相机可以定格并保存照片。</p>
       </dialog>
     </main>
   </body>
