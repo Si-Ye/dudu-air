@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <link rel="icon" href="data:," />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="dudu-club-page" content="https://si-ye.github.io/dudu-air/v13-preview/" />
+    <meta name="dudu-club-endpoint" content="wss://duduair-ws.syyun.space/v13-preview/ws" />
+    <meta name="theme-color" content="#152e39" />
+    <title>Dudu Air · 飞行俱乐部 · 空中对决 V13</title>
+    <script type="module" crossorigin src="./assets/index-B-uTSV1H.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DMLrfg5d.css">
+  </head>
+  <body>
+    <main>
+      <section class="stage" aria-label="实时三维空中特技表演">
+        <canvas id="view" aria-label="肥嘟嘟驾驶红白涂装战斗机，拖动可环视，滚轮可缩放"></canvas>
+        <header id="flightHeader">
+          <button id="clubEntry" class="brand" aria-label="飞行俱乐部" title="打开飞行俱乐部">
+            <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><b lang="en">Dudu Air<i>.</i></b
+            ><small>肥嘟嘟飞行俱乐部</small>
+          </button>
+          <div class="live"><i class="led"></i><span id="status">自动航展</span></div>
+          <div class="topActions" role="group" aria-label="飞行工具">
+            <button id="regionShortcut" aria-label="航区导航" title="航区导航" aria-haspopup="dialog" aria-controls="navDialog"><i class="glyph mapGlyph" aria-hidden="true"></i></button>
+            <button id="audio" aria-label="音效" aria-pressed="true" title="关闭音效"><i class="glyph soundGlyph" aria-hidden="true"></i></button>
+            <button id="restartFlight" aria-label="回港重新起飞" title="回港重新起飞"><i class="glyph restartGlyph" aria-hidden="true"></i></button>
+            <button id="challengeRestart" aria-label="重新开始本航线" title="重新开始本航线"><i class="glyph restartGlyph" aria-hidden="true"></i></button>
+            <button id="immersionToggle" type="button" aria-label="沉浸模式" aria-pressed="false" aria-keyshortcuts="I" title="进入沉浸模式（I）"><i class="glyph immersionGlyph" aria-hidden="true"></i></button>
+            <button id="wide" aria-label="切换到横屏" title="切换到横屏"><i class="glyph orientationGlyph" aria-hidden="true"></i></button>
+          </div>
+          <details id="toolsMenu">
+            <summary aria-label="飞行菜单" title="飞行菜单"><span>飞行菜单</span></summary>
+            <div class="headerBtns">
+              <label class="qualityControl" for="qualitySelect">画质
+                <select id="qualitySelect"><option value="auto">自动调节</option><option value="0">流畅 · 锁定</option><option value="1">均衡 · 锁定</option><option value="2">精细 · 锁定</option></select>
+                <small id="qualityRead" role="status"></small>
+              </label>
+              <button id="soloFlight">单人飞行</button><button id="clubLobby">多人联机</button><button id="clubOptions">操控与音量</button><button id="challengeMenu" aria-haspopup="dialog" aria-controls="navDialog">穿环挑战</button
+              ><button id="model">角色衣柜</button><button id="help">操作说明</button
+              ><a class="perfLink" href="#flight-check" target="_blank" rel="noopener">性能试飞 ↗</a>
+            </div>
+          </details>
+        </header>
+        <button id="foldHeader" aria-controls="flightHeader" aria-expanded="true" aria-label="收起顶栏" title="收起顶栏"><i aria-hidden="true"></i></button>
+        <section id="challengeRead" hidden aria-label="穿环挑战进度">
+          <div><b id="challengeTitle"></b><time id="challengeTime">0.0 秒</time></div>
+          <p><i id="challengeArrow" aria-hidden="true"></i><span id="challengeGuide"></span></p>
+          <div class="challengeActions"><button id="challengeExit" title="退出挑战" aria-label="退出挑战">退出挑战</button></div>
+          <span id="challengeAnnounce" class="srOnly" role="status" aria-live="polite"></span>
+        </section>
+        <div id="mist" aria-hidden="true"></div>
+        <div id="notice" role="status" aria-live="polite"></div>
+        <div id="immersionToast" role="status"></div>
+        <div class="flightHint">
+          <span id="phase">桶滚</span><span id="hint">摇杆或 WASD 接管</span>
+          <div class="keyStrip" id="controlHints" role="group" aria-label="键盘与鼠标操作">
+            <div id="keyboardHints">
+            <span class="moveKey"><kbd>W S</kbd><b id="pitchHint">俯仰</b></span><span class="moveKey"><kbd>A D</kbd><b id="rollHint">滚转</b></span>
+            <span class="airKey"><kbd>Shift</kbd>加速</span><span class="airKey"><kbd>1–6</kbd>特技</span>
+            <span class="airKey"><kbd>G</kbd>航展 / 手动</span><span class="airKey"><kbd>J</kbd>机枪</span><span class="airKey"><kbd>K</kbd>导弹</span>
+            <span class="airKey"><kbd>N</kbd>干扰弹</span><span><kbd id="rescueKey">E</kbd><b id="rescueHint">跳伞</b></span><span class="cameraKey"><kbd>C</kbd>镜头</span><span><kbd>空格</kbd>暂停</span><span><kbd>I</kbd>沉浸</span><span class="mouseHelp" id="mouseHint">单击画面锁定鼠标</span>
+            </div>
+            <div id="padHints" hidden>
+              <span class="moveKey"><kbd>左杆</kbd><b id="padMoveHint">驾驶</b></span><span class="cameraKey"><kbd>右杆</kbd>环视</span>
+              <span class="airKey"><kbd>LT/L2</kbd>加速</span><span class="airKey"><kbd>RT/R2</kbd>机枪</span><span class="airKey"><kbd>RB/R1</kbd>导弹</span>
+              <span class="airKey"><kbd>Y/△</kbd>特技</span><span class="airKey"><kbd>X/□</kbd>座舱</span>
+              <span class="cameraKey"><kbd>B/○</kbd>镜头</span><span><kbd>A/×</kbd><b id="padRescueHint">跳伞</b></span>
+              <span class="airKey"><kbd>方向键右</kbd>干扰弹</span><span class="padPause"><kbd>Start/Options</kbd><b id="padPauseHint">暂停</b></span>
+            </div>
+            <div id="touchHints" hidden><span class="moveKey"><b id="touchMoveHint">拖动摇杆驾驶</b></span><span class="airKey">按住加速或机枪</span><span class="cameraKey">拖动画面环视</span></div>
+          </div>
+        </div>
+        <div id="joystick" role="group" aria-label="飞行和移动摇杆">
+          <span id="stickTop">低头</span><span id="stickBottom">抬头</span><span>◀</span><span>▶</span
+          ><i id="knob"></i>
+        </div>
+        <div class="hudRail">
+        <div class="info">
+          <div class="metric"><span>高度</span><strong id="alt">—</strong>M</div>
+          <div class="metric"><span>速度</span><strong id="spd">—</strong>KM/H</div>
+        </div>
+        <section id="compass" aria-label="飞行罗盘">
+          <div class="compassReadout"><span id="cardinalNow" aria-hidden="true">E</span><b id="trackNow">090°</b></div>
+          <div class="bearingWindow" aria-hidden="true"><div id="bearingScale"></div><i class="bearingIndex"></i><i id="bearingTarget" hidden></i></div>
+        </section>
+        <div class="viewTools" role="group" aria-label="观察视角">
+          <button id="fp" title="切换第一人称（F）" aria-label="进入驾驶舱" aria-pressed="false"><i class="glyph cockpitGlyph" aria-hidden="true"></i></button
+          ><button class="cam" id="cam" title="切换镜头（C）">
+            <i></i><span id="camLabel">伴飞视角</span>
+          </button>
+        </div>
+        <div class="utilityTools" role="group" aria-label="拍照与暂停">
+          <button id="photoButton" title="拍照模式" aria-label="进入拍照模式"><i class="cameraGlyph" aria-hidden="true"></i></button>
+          <button class="play" id="play" aria-label="暂停" title="暂停 / 继续（空格）"><i></i></button>
+        </div>
+        </div>
+        <div id="clubCombatControls" class="commands" role="group" aria-label="驾驶操作">
+          <button id="modeBtn" aria-label="手动驾驶"><i class="glyph modeGlyph" aria-hidden="true"></i></button
+          ><button id="boost" aria-label="按住加速（Shift）" title="加速" data-hold="ShiftLeft"><i class="glyph boostGlyph" aria-hidden="true"></i></button
+          ><button id="bail" aria-label="弃机跳伞" title="弃机跳伞"><i class="glyph parachuteGlyph" aria-hidden="true"></i></button>
+          <button id="stuntToggle" aria-label="打开特技轮盘" title="特技轮盘 · 1–6" aria-haspopup="dialog" aria-controls="stuntWheel" aria-expanded="false"><i class="glyph stuntGlyph" aria-hidden="true"></i></button>
+          <button id="soloFlare" aria-label="干扰弹 1/1（N）" title="干扰弹（N）">✺</button><button id="gunFire" aria-label="按住发射机枪（J）" title="按住发射机枪（J）"><i class="glyph gunGlyph" aria-hidden="true"></i></button>
+          <button id="missileFire" aria-label="发射导弹（K）" title="发射导弹（K）"><i class="glyph missileGlyph" aria-hidden="true"></i></button>
+          <button type="button" data-hud="flare" aria-label="释放干扰弹（N）" title="干扰弹" hidden>✷ <span>干扰弹</span></button>
+          <button type="button" data-hud="lock" aria-label="开启或解除敌机锁定" title="锁定" aria-pressed="false" hidden>◎ <span>锁定</span></button>
+        </div>
+        <button id="crashRestart"><span class="restartFace"><i class="glyph restartGlyph" aria-hidden="true"></i><span class="recoverFlight">重新起飞</span><span class="recoverCourse">重试挑战</span></span></button>
+        <section id="photoUI" hidden aria-label="拍照模式">
+          <div class="photoHeader">
+            <div class="photoTitle"><button id="photoBack" aria-label="退出拍照模式" title="返回飞行">×</button><strong>拍照模式</strong></div>
+            <small class="photoHelp">拖动环视 · 滚轮或双指缩放</small>
+            <small id="photoStatus" role="status">场景已定格</small>
+          </div>
+          <div class="photoDeck">
+            <div class="photoSettings">
+              <div id="photoAngles" class="photoAngles" role="group" aria-label="取景角度">
+                <button type="button" data-angle="front" aria-pressed="false">正面</button>
+                <button type="button" data-angle="side" aria-pressed="false">侧面</button>
+                <button type="button" data-angle="rear" aria-pressed="false">后方</button>
+                <button type="button" data-angle="top" aria-pressed="false">俯瞰</button>
+                <button type="button" id="photoAngleLibrary" aria-expanded="false" aria-controls="photoAngleEditor">我的角度</button>
+              </div>
+              <form id="photoAngleEditor" aria-label="管理自定义角度" hidden>
+                <input id="photoAngleName" type="text" aria-label="角度名称" placeholder="角度名称" maxlength="24" required autocomplete="off" />
+                <button id="photoAngleSave" type="submit">保存</button>
+                <select id="photoAngleList" aria-label="恢复已保存角度"></select>
+              </form>
+              <div id="photoFilters" class="photoFilters" role="group" aria-label="照片滤镜"></div>
+            </div>
+            <div class="photoActions" role="group" aria-label="缩放与快门">
+              <button id="photoWider" aria-label="拉远镜头" title="拉远镜头">−</button>
+              <button id="photoShutter" aria-label="保存无 UI 照片" title="保存无 UI 照片"><i aria-hidden="true"></i></button>
+              <button id="photoCloser" aria-label="拉近镜头" title="拉近镜头">＋</button>
+            </div>
+          </div>
+        </section>
+        <p class="error" id="error" hidden></p>
+      </section>
+      <dialog id="stuntWheel" aria-label="选择特技飞行动作">
+        <div class="progress"><i id="progress"></i></div>
+        <button id="wheelClose" aria-label="关闭特技轮盘" title="关闭">×</button>
+        <div class="acts" aria-label="特技动作">
+          <button class="act" aria-pressed="false" title="1 · 桶滚">
+            <i class="trace stunt-trace-1" aria-hidden="true"></i><span class="num" aria-hidden="true">1</span
+            ><span class="actName"><small>BARREL ROLL</small>桶滚</span></button
+          ><button class="act" aria-pressed="false" title="2 · 垂直筋斗">
+            <i class="trace stunt-trace-2" aria-hidden="true"></i><span class="num" aria-hidden="true">2</span
+            ><span class="actName"><small>VERTICAL LOOP</small>垂直筋斗</span></button
+          ><button class="act" aria-pressed="false" title="3 · 刀锋通场">
+            <i class="trace stunt-trace-3" aria-hidden="true"></i><span class="num" aria-hidden="true">3</span
+            ><span class="actName"><small>KNIFE EDGE</small>刀锋通场</span></button
+          ><button class="act" aria-pressed="false" title="4 · 半筋斗翻转">
+            <i class="trace stunt-trace-4" aria-hidden="true"></i><span class="num" aria-hidden="true">4</span
+            ><span class="actName"><small>IMMELMANN</small>半筋斗翻转</span></button
+          ><button class="act" aria-pressed="false" title="5 · 四点横滚">
+            <i class="trace stunt-trace-5" aria-hidden="true"></i><span class="num" aria-hidden="true">5</span
+            ><span class="actName"><small>FOUR-POINT ROLL</small>四点横滚</span></button
+          ><button class="act" aria-pressed="false" title="6 · 水平八字">
+            <i class="trace stunt-trace-6" aria-hidden="true"></i><span class="num" aria-hidden="true">6</span
+            ><span class="actName"><small>FIGURE EIGHT</small>水平八字</span>
+          </button>
+        </div>
+      </dialog>
+      <div id="modelBar" hidden>
+        <b>肥嘟嘟</b><span>拖动旋转 · 滚轮缩放</span
+        ><select id="poseSelect" aria-label="角色姿势">
+          <option value="0">座舱坐姿</option>
+          <option value="1">陆地站姿</option>
+          <option value="2">伞降装备</option></select
+        ><button id="backModel">返回飞行</button>
+      </div>
+      <dialog id="navDialog" aria-labelledby="navTitle">
+        <form method="dialog"><button aria-label="关闭航区导航">×</button></form>
+        <h2 id="navTitle">航区导航</h2>
+        <section id="navMap">
+          <div class="chartFrame">
+            <div id="chartField" class="chartField" role="group" aria-label="航区海图，正北朝上">
+              <i id="chartPlayer" aria-hidden="true"></i><span class="chartNorth" aria-hidden="true">N</span>
+            </div>
+            <div class="chartKey"><span id="chartLocation"><span class="srOnly">当前位置</span><span id="regionNow">海风港湾</span> <b id="gridNow" title="当前海图网格">E4</b></span><span id="windRead"></span></div>
+          </div>
+          <div class="navSelection">
+            <select id="regionChoices" aria-label="目的地"></select>
+            <output id="regionDistance" for="regionChoices"></output>
+            <button id="setRoute">开始导航</button>
+            <output id="routeRead" aria-label="当前路线" hidden><i id="routeArrow" aria-hidden="true"></i><span id="routeText"></span></output>
+          </div>
+          <div class="navFoot">
+            <button id="clearRoute">清除指引</button>
+            <button id="navChallenge" aria-controls="challengeRoutes">穿环挑战</button>
+          </div>
+        </section>
+        <section id="challengeRoutes" hidden>
+          <p>沿箭头依次穿过六个金色目标环。漏环后可以绕回，打开海图、查看角色或暂停时停止计时。</p>
+          <div id="challengeChoices"></div>
+          <div class="navFoot"><button id="navBack" aria-controls="navMap">返回海图</button></div>
+        </section>
+      </dialog>
+      <dialog id="guide" aria-labelledby="guideTitle">
+        <form method="dialog"><button autofocus aria-label="关闭说明">×</button></form>
+        <h2 id="guideTitle">飞行操作</h2>
+        <dl>
+          <dt>W / S</dt>
+          <dd>前推低头 / 后拉抬头</dd>
+          <dt>A / D</dt>
+          <dd>向左压坡度 / 向右压坡度</dd>
+          <dt>Shift</dt>
+          <dd>按住加速，松开恢复巡航</dd>
+          <dt>1 至 6</dt>
+          <dd>执行轮盘中的对应特技，按 WASD 可随时接管</dd>
+          <dt>J / K</dt>
+          <dd>按住 J 发射机枪，按 K 发射导弹。准星在目标上停留至金色锁定，导弹会跟踪目标。未锁定时沿发射方向直飞。</dd>
+          <dt>E</dt>
+          <dd>弃机跳伞，开伞后随风漂移。WASD 修正方向，C 可切换到追看弃机视角。</dd>
+          <dt>R</dt>
+          <dd>跳伞或坠机后重新起飞</dd>
+          <dt>F / M / G</dt>
+          <dd>进入驾驶舱 / 查看角色 / 切换航展与手动驾驶</dd>
+          <dt>鼠标</dt>
+          <dd>单击飞行画面锁定并隐藏鼠标，移动鼠标环视，Esc 释放。也可按住拖动环视。</dd>
+          <dt>C / P / 空格</dt>
+          <dd>切换镜头 / 拍照 / 暂停与继续</dd>
+          <dt>I</dt>
+          <dd>电脑上隐藏飞行界面，再按 I 恢复。</dd>
+        </dl>
+        <h3>手柄操作</h3>
+        <dl>
+          <dt>左杆 / 右杆</dt>
+          <dd>操纵飞机、降落伞和行走 / 环视</dd>
+          <dt>LT / L2</dt>
+          <dd>按住加速</dd>
+          <dt>RT / R2 · RB / R1</dt>
+          <dd>按住扳机发射机枪，按肩键发射导弹</dd>
+          <dt>A / × · B / ○</dt>
+          <dd>跳伞或重飞 / 切换镜头</dd>
+          <dt>X / □ · Y / △</dt>
+          <dd>切换驾驶舱 / 打开特技轮盘</dd>
+          <dt>方向键</dt>
+          <dd>上键打开飞行菜单，下键拍照。在菜单中用方向键选择，A / × 确定，B / ○ 返回。</dd>
+          <dt>LB / L1</dt>
+          <dd>切换航展与手动驾驶</dd>
+          <dt>Start · View / Share</dt>
+          <dd>暂停与继续 / 打开海图</dd>
+        </dl>
+        <p>
+          手机横屏和竖屏都可拖动左下摇杆，点右侧曲线图标打开特技轮盘。推得越远，操纵幅度越大。前推低头，后拉抬头。左右压杆滚转，松杆后仍会沿倾斜方向转弯。反向压杆可以回平。落地后摇杆或
+          WASD 控制行走，入水后可划动浮圈。点相机定格画面，选择滤镜和机位。用“我的角度”保存取景，按快门导出无界面的照片。
+        </p>
+      </dialog>
+    </main>
+  </body>
+</html>
