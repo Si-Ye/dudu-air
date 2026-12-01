@@ -1,0 +1,289 @@
+#guide,
+#navDialog {
+  box-sizing: border-box;
+  margin: auto;
+  color: #203f42;
+  background: #fbf7e9;
+  border: 1px solid #80968a;
+  border-radius: 13px;
+  box-shadow: 0 16px 65px #092c3d66;
+  padding: 20px;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#guide {
+  width: min(450px, calc(100vw - 24px));
+}
+#navDialog {
+  width: min(610px, calc(100vw - 24px));
+}
+:is(#guide, #navDialog)::backdrop {
+  background: #102e3c80;
+}
+#guide form,
+#navDialog form {
+  float: right;
+  margin: -3px -3px 0 0;
+}
+#guide form button,
+#navDialog form button {
+  height: 44px;
+  width: 44px;
+  padding: 0;
+  border: 1px solid #a8bbb0;
+  background: #f4f2e3;
+  border-radius: 50%;
+  font: 400 23px/1 Arial;
+  color: #254e50;
+}
+#guide h2,
+#navDialog h2 {
+  margin: 0 0 12px;
+  font-size: 23px;
+  letter-spacing: -0.045em;
+  line-height: 1.8;
+}
+#guide dl {
+  gap: 0;
+  margin: 0;
+}
+#guide :is(dt, dd) {
+  padding-block: 8px;
+  border-top: 1px solid #d3d8c9;
+}
+#guide dt {
+  color: #36605b;
+}
+#guide p {
+  margin: 8px 0 0;
+}
+.navBody {
+  clear: both;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(150px, 1fr);
+  align-items: stretch;
+  gap: 12px;
+}
+.chartFrame {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #8faea3;
+  border-radius: 7px;
+  background: #c7e0d4;
+  overflow: hidden;
+}
+.chartField {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 152px;
+  overflow: hidden;
+  background-color: #acd2ca;
+  background-image:
+    linear-gradient(90deg, #567f771f 1px, transparent 1px),
+    linear-gradient(#567f771f 1px, transparent 1px);
+  background-size: 12.5% 16.6667%;
+}
+.chartIslet {
+  position: absolute;
+  inset: 0;
+  background: var(--coast);
+  pointer-events: none;
+}
+.chartNorth {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  color: #254745;
+  font: 700 11px var(--digital);
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  pointer-events: none;
+}
+.chartNorth:after {
+  content: "";
+  width: 7px;
+  height: 11px;
+  clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%);
+  background: currentColor;
+}
+#navDialog .chartPin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-width: 32px;
+  height: 36px;
+  z-index: 1;
+}
+.chartPin span {
+  background: #30534f;
+  display: block;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #fffae6;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #345d58;
+}
+.chartPin[aria-pressed="true"] span {
+  background: #e69c36;
+  box-shadow: 0 0 0 2px #533b21;
+}
+.chartPin:hover span {
+  scale: 1.2;
+}
+#chartPlayer {
+  position: absolute;
+  pointer-events: none;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: #b63e23;
+  border: 1px solid #fff3d8;
+  box-shadow: 0 0 0 1px #883f2b;
+  z-index: 2;
+}
+.chartKey {
+  background: #deebe0;
+  color: #244d49;
+  font-size: 11px;
+  font-weight: 650;
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 3px 9px;
+}
+.chartKey span:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  background: #b74229;
+  transform: rotate(45deg);
+}
+.chartKey span + span:before {
+  border-radius: 50%;
+  transform: none;
+  background: #365e55;
+}
+#regionChoices {
+  margin: 0;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+#navDialog #regionChoices button {
+  min-height: 44px;
+  padding: 5px 10px 5px 13px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px;
+  text-align: left;
+  background: #f0efe0;
+  border: 1px solid #b8c4b5;
+  border-left: 4px solid var(--swatch);
+  color: #214747;
+}
+#regionChoices strong {
+  font-size: 13px;
+}
+#regionChoices small {
+  font: 650 11px var(--digital);
+  color: #4c6864;
+  text-align: right;
+  white-space: nowrap;
+}
+#navDialog #regionChoices [aria-pressed="true"] {
+  background: #214e4d;
+  color: #f7edcc;
+}
+#regionChoices [aria-pressed="true"] small {
+  color: #c8e1ca;
+}
+#navDialog p {
+  margin: 8px 0 13px;
+  font-size: 12px;
+  color: #3e5c57;
+}
+.navFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+#navDialog #windRead {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+#navDialog #clearRoute {
+  padding: 0 10px;
+  min-height: 44px;
+  background: transparent;
+  font-size: 12px;
+  color: #42635e;
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  body:not(.simLandscape) #navDialog {
+    padding: 14px;
+  }
+  body:not(.simLandscape) .navBody {
+    grid-template-columns: 1fr;
+  }
+  body:not(.simLandscape) #regionChoices {
+    grid-template-columns: 1fr 1fr;
+  }
+  body:not(.simLandscape) #regionChoices button {
+    padding: 5px 7px;
+    grid-template-columns: 1fr;
+  }
+  body:not(.simLandscape) #regionChoices small {
+    text-align: left;
+  }
+  body:not(.simLandscape) .chartField {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1.85;
+  }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  #navDialog,
+  #guide {
+    padding: 10px 15px;
+  }
+  #navDialog h2 {
+    margin: 0;
+  }
+  #navDialog p {
+    margin: 2px 0 6px;
+  }
+  .navFoot {
+    margin-top: 5px;
+  }
+}
+body.simLandscape :is(#navDialog, #guide) {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  margin: 0;
+  transform: translate(-50%, -50%) rotate(90deg);
+  max-height: calc(100vw - 16px);
+  width: min(610px, calc(100dvh - 18px));
+  padding: 10px 14px;
+}
+body.simLandscape #guide {
+  width: min(450px, calc(100dvh - 18px));
+}
+body.simLandscape #navDialog h2 {
+  margin: 0;
+}
+body.simLandscape #navDialog p {
+  margin: 2px 0 6px;
+}

@@ -1,0 +1,123 @@
+/* The header owns session actions. Flight controls belong to the thumb or keyboard. */
+.topActions { margin-left:auto; display:flex; align-items:center; gap:2px; }
+.live + .topActions { margin-left:0; }
+.topActions button, .topActions #wide {
+  width:44px; height:44px; display:grid; place-items:center; position:relative; padding:0;
+  color:#244e50; background:transparent; border:0; border-radius:7px; cursor:pointer;
+}
+.topActions button:hover { background:#e1e8db; }
+.topActions #challengeRestart, .hasCourse #restartFlight, .inspecting .topActions, .testing .topActions { display:none; }
+.hasCourse #challengeRestart { display:grid; }
+.glyph { display:block; position:relative; flex:none; }
+.restartGlyph { width:24px; height:24px; background:currentColor;
+  clip-path:path('M3 2 L3 10 L11 10 L8.2 7.2 A7.2 7.2 0 1 1 5.2 14 L2.6 14 A9.8 9.8 0 1 0 6.3 5.3 Z'); }
+.orientationGlyph { width:23px; height:15px; border:2px solid; border-radius:4px; }
+.orientationGlyph::after { content:''; position:absolute; top:3px; bottom:3px; right:2px; border-right:2px solid; }
+[data-icon="portrait"] .orientationGlyph { transform:rotate(90deg); }
+[data-icon="fullscreen"] .orientationGlyph { width:22px; height:20px; border:0; border-radius:0; background:currentColor;
+  clip-path:path('M0 0 H8 V2.5 H2.5 V7 H0 Z M22 0 V7 H19.5 V2.5 H14 V0 Z M0 20 V13 H2.5 V17.5 H8 V20 Z M22 20 H14 V17.5 H19.5 V13 H22 Z'); }
+body .commands :is(#modeBtn,#bail,#boost)::before, body .commands :is(#modeBtn,#bail,#boost)::after,
+body .viewTools #fp::before, body .viewTools #fp::after { content:none; }
+body .commands #bail[hidden] { display:none; }
+body .commands button, body .viewTools button, body .utilityTools button {
+  display:grid; place-content:center; place-items:center; gap:0; padding:0; line-height:1;
+}
+body .viewTools button + button { border-radius:50%; }
+.modeGlyph { width:25px; height:22px; background:currentColor; clip-path:polygon(50% 0,58% 8%,58% 34%,98% 61%,98% 70%,58% 54%,56% 81%,68% 92%,68% 100%,50% 94%,32% 100%,32% 92%,44% 81%,42% 54%,2% 70%,2% 61%,42% 34%,42% 8%); }
+.boostGlyph { width:24px; height:24px; background:currentColor; clip-path:polygon(0 47%,50% 5%,100% 47%,87% 60%,50% 28%,13% 60%,0 47%,0 82%,50% 40%,100% 82%,87% 95%,50% 63%,13% 95%,0 82%); }
+/* Filled canopy, scalloped hem, suspension lines and the silhouette of the jumper. */
+.parachuteGlyph { width:28px; height:28px; color:#fff1d6; }
+.parachuteGlyph::before, .parachuteGlyph::after { content:''; position:absolute; inset:0; background:currentColor; }
+.parachuteGlyph::before { clip-path:path('M1 12 C2 -2 26 -2 27 12 Q24 9 21 12 Q18 9 15 12 Q12 9 8 12 Q5 9 1 12 Z M3 13 L5 13 L12.7 20 L12 21 Z M8 13 L10 13 L14 19 L13 20 Z M18 13 L20 13 L15 20 L14 19 Z M23 13 L25 13 L16 21 L15 20 Z'); }
+.parachuteGlyph::after { clip-path:path('M14 16.5 A2 2 0 1 1 13.99 20.5 A2 2 0 0 1 14 16.5 Z M10 19 L13 21 L15 21 L18 19 L19 20.5 L16 23 L16 25 L18 27 L16.4 28 L14 25.7 L11.6 28 L10 27 L12 25 L12 23 L9 20.5 Z'); }
+.cockpitGlyph { width:24px; height:17px; border:2px solid; border-radius:10px 10px 3px 3px; }
+.cockpitGlyph::after { content:''; display:block; margin:auto; width:2px; height:100%; background:currentColor; }
+body .viewTools #cam i { display:grid; place-items:center; }
+body .viewTools #cam i::after { position:static; width:6px; height:6px; }
+.cameraGlyph::before { top:50%; left:50%; transform:translate(-50%,-50%); }
+.cameraGlyph { transform:translateY(1px); }
+
+.keyStrip { display:none; }
+@media (pointer:fine) {
+  body .commands, body.cockpit .commands, body #joystick { display:none; }
+  body:not(.inspecting):not(.testing):not(.photoMode) .flightHint {
+    display:flex; left:0; right:0; bottom:0; transform:none; gap:14px; padding:7px max(var(--gutter),env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(var(--gutter),env(safe-area-inset-left));
+    min-height:38px; color:#e4ece1; background:#13353bf2; border-top:1px solid #708c88;
+    font-size:12px; pointer-events:auto;
+  }
+  body .flightHint #phase { flex:none; background:none; color:#ffdc94; padding:0 12px 0 0; border-radius:0; border-right:1px solid #567774; }
+  body .flightHint #hint, body.offPlane .keyStrip .airKey { display:none; }
+  .keyStrip { display:flex; align-items:center; flex:1; min-width:0; gap:clamp(8px,1.4vw,24px); white-space:nowrap; overflow-x:auto; scrollbar-width:thin; }
+  .flightHint .keyStrip span { display:inline-flex; align-items:center; gap:5px; padding:0; border:0; background:none; color:inherit; font-weight:500; }
+  .keyStrip b { font-weight:inherit; }
+  .keyStrip kbd { padding:1px 4px; color:#f2f3dc; border:1px solid #849e92; border-bottom-width:2px; border-radius:3px; font:600 11px/1.25 var(--digital); }
+  .flightHint .mouseHelp { margin-left:auto; color:#bbd6cb; }
+  body.cockpit #dashboard { bottom:49px; }
+}
+@media (pointer:coarse) {
+  body:not(.inspecting) .flightHint { left:max(var(--gutter),env(safe-area-inset-left)); transform:none; bottom:max(164px,calc(env(safe-area-inset-bottom) + 146px)); }
+  body:not(.inspecting) .flightHint #phase { border-radius:5px; }
+}
+@container flight (max-width:670px) {
+  header { gap:4px; padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right)); }
+  body header .live + .topActions { margin-left:auto; gap:0; }
+  body header .live { display:none; }
+  body header .brand small { display:none; }
+  header summary { justify-content:center; width:44px; height:44px; padding:0; border:0; }
+  header summary span, header summary::after { display:none; }
+  header summary::before { content:''; width:17px; height:2px; background:currentColor; box-shadow:0 -5px,0 5px; }
+}
+@container flight (max-width:410px) {
+  body header .mark { display:none; }
+  body header .brand b { font-size:23px; }
+}
+@container flight (max-width:345px) {
+  body header { padding-inline:5px; gap:2px; }
+  body header .brand b { font-size:20px; }
+  body #regionShortcut { padding:0 2px; margin:0; gap:2px; }
+  body #regionShortcut::after { display:none; }
+}
+@container flight (max-height:520px) {
+  header { min-height:46px; }
+}
+body.simPortrait main {
+  inset:auto; left:0; top:0; width:100dvh; height:100dvw; padding:0;
+  transform-origin:0 0; transform:translateY(100dvh) rotate(-90deg);
+}
+body.simPortrait .utilityTools { top:calc(var(--bar) + 64px); right:14px; }
+body.simPortrait.cockpit #dashboard { bottom:218px; }
+body.simPortrait #modelBar { width:calc(100% - 24px); flex-wrap:wrap; justify-content:center; }
+body.simPortrait #modelBar>span { display:none; }
+body.simPortrait #challengeRead { top:calc(var(--bar) + 122px); left:var(--gutter); transform:none; width:max-content; max-width:calc(100% - 48px); }
+body.simPortrait .headerBtns { max-height:calc(100dvw - var(--bar) - 16px); }
+body.simPortrait :is(#navDialog,#guide,#stuntWheel) { position:fixed; inset:50% auto auto 50%; margin:0; transform:translate(-50%,-50%) rotate(-90deg); }
+body.simPortrait :is(#navDialog,#guide) { width:calc(100dvh - 24px); max-width:none; max-height:calc(100dvw - 24px); padding:14px; }
+body.simPortrait #navDialog .navBody { grid-template-columns:1fr; }
+body.simPortrait #guide dl { grid-template-columns:68px 1fr; }
+body.simPortrait #challengeChoices { grid-template-columns:1fr 1fr; }
+
+/* Keep the next hoop in clear view. The exit shares the readout's two rows. */
+body #challengeRead, body.simLandscape #challengeRead {
+  left:var(--gutter); top:calc(var(--bar) + 78px); transform:none; width:245px;
+  padding:7px 45px 7px 9px;
+}
+body #challengeRead p { margin:4px 0 0; font-size:11px; }
+body #challengeRead .challengeActions { position:absolute; inset:0 0 0 auto; align-items:center; }
+body #challengeExit { min-height:44px; width:44px; padding:0; border:0; background:none; display:grid; place-content:center; font-size:0; }
+body #challengeExit::before { content:'×'; color:#d1e1cd; font:22px/1 Arial,sans-serif; }
+body.hasCourse #routeRead { display:none; }
+@media (pointer:coarse) {
+  body.hasCourse .flightHint { display:none; }
+}
+@container flight (max-height:500px) and (min-width:510px) {
+  body #challengeRead, body.simLandscape #challengeRead { top:104px; width:clamp(190px,32cqw,260px); }
+  body.cockpit #challengeRead { top:52px; }
+}
+@container flight (max-height:345px) and (min-width:510px) {
+  body #joystick { width:110px; height:110px; bottom:max(14px,env(safe-area-inset-bottom)); }
+  body #joystick #knob { width:49px; height:49px; }
+  body.cockpit #dashboard { width:248px; height:78px; transform:translateX(-50%) scale(.72); }
+}
+@container flight (max-width:510px) {
+  body:not(.simLandscape) #challengeRead { left:var(--gutter); top:calc(var(--bar) + 118px); width:min(245px,calc(100% - 32px)); }
+}

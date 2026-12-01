@@ -1,0 +1,237 @@
+#photoUI {
+  --photo-cream: #fff8e8;
+  --photo-amber: #f7d491;
+  --photo-border: #9fb5aa99;
+  --photo-panel: #143740ef;
+  --photo-edge: clamp(10px, 2.6cqw, 24px);
+  --photo-top: max(var(--photo-edge), env(safe-area-inset-top));
+  --photo-right: max(var(--photo-edge), env(safe-area-inset-right));
+  --photo-bottom: max(var(--photo-edge), env(safe-area-inset-bottom));
+  --photo-left: max(var(--photo-edge), env(safe-area-inset-left));
+  color: var(--photo-cream);
+}
+
+body.simLandscape #photoUI {
+  --photo-top: max(var(--photo-edge), env(safe-area-inset-right));
+  --photo-right: max(var(--photo-edge), env(safe-area-inset-bottom));
+  --photo-bottom: max(var(--photo-edge), env(safe-area-inset-left));
+  --photo-left: max(var(--photo-edge), env(safe-area-inset-top));
+}
+
+body.simPortrait #photoUI {
+  --photo-top: max(var(--photo-edge), env(safe-area-inset-left));
+  --photo-right: max(var(--photo-edge), env(safe-area-inset-top));
+  --photo-bottom: max(var(--photo-edge), env(safe-area-inset-right));
+  --photo-left: max(var(--photo-edge), env(safe-area-inset-bottom));
+}
+
+#photoUI .photoHeader {
+  position: absolute;
+  inset: var(--photo-top) var(--photo-right) auto var(--photo-left);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+
+#photoUI :is(.photoTitle, #photoStatus) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-right: 13px;
+  border: 1px solid var(--photo-border);
+  border-radius: 24px;
+  background: var(--photo-panel);
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+#photoUI #photoBack {
+  border: 0;
+  background: none;
+}
+
+#photoUI #photoStatus {
+  min-height: 31px;
+  padding-inline: 11px;
+  font-size: 12px;
+}
+
+#photoUI .photoHelp {
+  color: var(--photo-cream);
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #143740e3;
+  font-size: 12px;
+}
+
+#photoUI .photoDeck {
+  position: absolute;
+  inset: auto var(--photo-right) var(--photo-bottom) var(--photo-left);
+  max-width: 844px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+#photoUI .photoSettings {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  padding: 7px;
+  border: 1px solid var(--photo-border);
+  border-radius: 12px;
+  background: var(--photo-panel);
+}
+
+#photoUI :is(.photoAngles, .photoFilters) {
+  display: grid;
+  gap: 4px;
+}
+
+#photoUI .photoAngles { grid-template-columns: repeat(4, minmax(44px, 1fr)) minmax(70px, 1.23fr); }
+#photoUI .photoFilters { grid-template-columns: repeat(5, minmax(44px, 1fr)); }
+
+#photoUI #photoAngleName,
+#photoUI #photoAngleList,
+#photoUI .photoSettings button {
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1px solid #789a9a83;
+  border-radius: 6px;
+  color: var(--photo-cream);
+  background: #2a5057;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+  pointer-events: auto;
+}
+
+#photoUI .photoAngles button { white-space: nowrap; }
+#photoUI .photoFilters button {
+  position: relative;
+  padding-top: 5px;
+}
+
+#photoUI .photoFilters button::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 16%;
+  right: 16%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--photo-swatch);
+}
+
+#photoUI .photoSettings button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  border-color: var(--photo-amber);
+  color: #292b25;
+  background: var(--photo-amber);
+}
+
+#photoUI .photoActions {
+  justify-content: center;
+  justify-self: end;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--photo-border);
+  border-radius: 40px;
+  background: var(--photo-panel);
+}
+
+#photoUI .photoActions button { background: #2a5057; }
+#photoUI .photoActions #photoShutter {
+  width: 56px;
+  height: 56px;
+  background: var(--photo-cream);
+  box-shadow: 0 0 0 1px var(--photo-cream);
+}
+#photoUI #photoShutter i {
+  width: 39px;
+  height: 39px;
+  background: #f2dbad;
+  border: 1px solid #a89063;
+}
+
+#photoUI #photoAngleEditor:not([hidden]) {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px;
+  width: min(360px, 100%);
+  padding: 7px;
+  border: 1px solid var(--photo-border);
+  border-radius: 10px;
+  background: var(--photo-panel);
+}
+
+#photoUI #photoAngleName { min-width: 0; background: #193740; }
+#photoUI #photoAngleName::placeholder { color: #d3e0db; }
+#photoUI #photoAngleSave { min-width: 61px; }
+#photoUI #photoAngleList { grid-column: 1 / -1; color-scheme: dark; }
+
+#photoUI :is(button, input, select):focus-visible {
+  outline: 2px solid var(--photo-amber);
+  outline-offset: 2px;
+}
+
+@container flight (min-width: 650px) {
+  #photoUI .photoFilters { grid-template-columns: repeat(9, minmax(44px, 1fr)); }
+}
+
+@container flight (max-width: 509px) {
+  #photoUI .photoHelp { display: none; }
+  #photoUI .photoDeck { grid-template-columns: minmax(0, 1fr); }
+  #photoUI .photoActions { justify-self: center; }
+}
+
+@container flight (min-width: 510px) and (max-height: 400px) {
+  #photoUI .photoHelp { display: none; }
+  #photoUI #photoStatus {
+    position: absolute;
+    top: 53px;
+    left: 0;
+    max-width: 112px;
+    padding-block: 4px;
+    white-space: normal;
+  }
+  #photoUI .photoDeck {
+    top: var(--photo-top);
+    max-width: none;
+    grid-template-columns: 112px minmax(0, 1fr) 172px;
+    grid-template-rows: 56px 70px minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  #photoUI .photoSettings { display: contents; }
+  #photoUI :is(.photoAngles, .photoFilters) {
+    padding: 5px;
+    border: 1px solid var(--photo-border);
+    border-radius: 11px;
+    background: var(--photo-panel);
+  }
+  #photoUI .photoAngles { grid-area: 1 / 2 / 2 / -1; }
+  #photoUI .photoFilters {
+    grid-area: 4 / 1 / 5 / -1;
+    grid-template-columns: repeat(9, minmax(44px, 1fr));
+  }
+  #photoUI .photoActions { grid-area: 2 / 3 / 3 / 4; }
+  #photoUI #photoAngleEditor:not([hidden]) {
+    position: static;
+    grid-area: 2 / 2 / 4 / 3;
+    width: min(360px, 100%);
+  }
+}
+
+@media (pointer: coarse) {
+  #photoUI :is(#photoAngleName, #photoAngleList) { font-size: 16px; }
+}

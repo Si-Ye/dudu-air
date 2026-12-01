@@ -1,0 +1,453 @@
+/* The HUD leaves the horizon and the aircraft silhouette clear. */
+main {
+  --navy: #12343b;
+  --deep: #102e35;
+  --mint: #b5e2d3;
+  --ivory: #fff9e9;
+  --amber: #ffd783;
+  --gutter: clamp(12px, 2cqw, 32px);
+  --bar: 58px;
+  --edge: 12px;
+  --digital: Bahnschrift, "Arial Narrow", Consolas, monospace;
+  color: var(--navy);
+}
+header {
+  height: var(--bar);
+  gap: 16px;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left))
+    max(var(--gutter), env(safe-area-inset-right));
+  background: #faf7eaf5;
+  border-bottom: 1px solid #6e8c87;
+  box-shadow: 0 2px 0 #fffff336;
+}
+.brand {
+  gap: 9px;
+  flex: none;
+}
+.brand b {
+  font-family: Arial, sans-serif;
+  font-size: 29px;
+  letter-spacing: -2px;
+}
+.brand b i {
+  color: #cb532d;
+}
+.mark {
+  width: 31px;
+  height: 24px;
+  position: relative;
+  display: block;
+  transform: none;
+  color: #b84827;
+}
+.mark i,
+.mark i:first-child,
+.mark i:nth-child(2) {
+  position: absolute;
+  background: currentColor;
+  height: 5px;
+  right: 0;
+  transform: skewX(-33deg);
+  border-radius: 0 1px 0 2px;
+}
+.mark i:first-child {
+  top: 2px;
+  width: 29px;
+}
+.mark i:nth-child(2) {
+  top: 9px;
+  width: 22px;
+  right: 5px;
+}
+.mark i:last-child {
+  top: 16px;
+  width: 13px;
+  right: 10px;
+}
+.brand small {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.055em;
+  color: #406060;
+  margin-left: 5px;
+  padding-left: 16px;
+}
+#regionShortcut {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 3px;
+  padding: 0 11px;
+  height: 38px;
+  border: 1px solid #afc0b3;
+  border-radius: 20px;
+  background: #edf1e2;
+  white-space: nowrap;
+}
+#regionShortcut:before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border: 1px solid #537773;
+  border-radius: 50%;
+  background: #38786e;
+  clip-path: polygon(50% 0, 92% 91%, 50% 72%, 8% 91%);
+  transform: rotate(35deg);
+}
+#regionShortcut:after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: rotate(-45deg);
+}
+#regionNow {
+  font-size: 12px;
+  color: #254e4b;
+}
+.live {
+  font-size: 12px;
+  color: #355653;
+  gap: 8px;
+}
+.led {
+  width: 7px;
+  height: 7px;
+  background: #24755e;
+}
+summary {
+  min-height: 40px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid #a1b1a5;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.headerBtns {
+  z-index: 10;
+  padding: 7px;
+  min-width: 160px;
+  border-radius: 9px;
+  box-shadow: 0 12px 32px #102e3540;
+}
+.headerBtns :is(a, button) {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 11px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.headerBtns #wide {
+  display: none;
+}
+.headerBtns a:hover {
+  background: #e7ebda;
+}
+.info {
+  left: max(var(--gutter), env(safe-area-inset-left));
+  top: calc(var(--bar) + var(--edge));
+  padding: 9px 15px;
+  gap: 15px;
+  border: 1px solid #44696a;
+  border-left: 4px solid #f6c879;
+  border-radius: 7px;
+  color: var(--ivory);
+  background: #14383fed;
+  box-shadow: 0 3px 10px #15383b26;
+}
+.metric {
+  font: 600 10px var(--digital);
+  color: #b4d3ca;
+}
+.metric + .metric {
+  border-color: #5a7876;
+  padding-left: 15px;
+}
+.metric span {
+  font: 650 10px/1.35 system-ui;
+  color: #c7dfd6;
+  letter-spacing: 0.12em;
+  margin-bottom: 2px;
+}
+.metric strong {
+  font: 650 26px/1 var(--digital);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  color: #fff7df;
+  margin-right: 4px;
+}
+.viewTools {
+  position: absolute;
+  top: calc(var(--bar) + var(--edge));
+  right: max(var(--gutter), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  border: 1px solid #5f7774;
+  padding: 2px;
+  border-radius: 8px;
+  background: #f8f7e9eb;
+  box-shadow: 0 2px 7px #203c4521;
+}
+.viewTools button {
+  height: 37px;
+  padding: 0 10px;
+  border: none;
+  font-size: 12px;
+  font-weight: 700;
+  background: transparent;
+  border-radius: 5px;
+  white-space: nowrap;
+  color: #284c4d;
+}
+.viewTools button + button {
+  border-left: 1px solid #a3b8ac;
+  border-radius: 0 5px 5px 0;
+}
+.viewTools [aria-pressed="true"] {
+  background: #28534e;
+  color: #fff8e3;
+}
+#camLabel:before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 7px;
+  vertical-align: 1px;
+  margin-right: 6px;
+  border: 1.4px solid currentColor;
+  border-radius: 50% / 65%;
+  background: radial-gradient(circle, currentColor 0 27%, transparent 30%);
+}
+.commands,
+.cockpit .commands {
+  right: max(var(--gutter), env(safe-area-inset-right));
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.commands button {
+  min-height: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #385d5e;
+  border-radius: 7px;
+  background: #f9f4e5f2;
+  color: #25494b;
+  font-size: 13px;
+  box-shadow: 0 2px 4px #17353926;
+}
+.commands #boost {
+  background: #ffd27a;
+  border-color: #8e713b;
+  color: #44351b;
+}
+.commands #boost.down {
+  background: #ffc04d;
+  box-shadow: inset 0 0 0 2px #8b642e;
+}
+.commands #bail {
+  background: #fff2ddf5;
+  border-color: #a76b55;
+  color: #8c3a25;
+}
+.commands #bail:before,
+.commands #boost:before,
+.viewTools #fp:before {
+  content: attr(data-key);
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 2px;
+  vertical-align: 1px;
+  margin-right: 6px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font: 700 10px/1 var(--digital);
+}
+.flightHint {
+  left: max(var(--gutter), env(safe-area-inset-left));
+  bottom: 18px;
+  gap: 0;
+  color: #234c4a;
+}
+.flightHint span {
+  padding: 6px 9px;
+  border-radius: 0 5px 5px 0;
+  font-weight: 600;
+  background: #faf6e6e8;
+}
+.flightHint #phase {
+  background: #204b4e;
+  color: #f7e5b7;
+  border-radius: 5px 0 0 5px;
+}
+.flightHint #phase:before {
+  content: "";
+  display: inline-block;
+  background: #f0ba68;
+  width: 4px;
+  height: 9px;
+  vertical-align: 0;
+  margin-right: 6px;
+  transform: skewX(-14deg);
+}
+#notice {
+  top: calc(var(--bar) + 17px);
+  max-width: 60%;
+  text-align: center;
+  z-index: 3;
+}
+#routeRead,
+.cockpit #routeRead {
+  max-width: calc(100% - var(--gutter) * 2);
+  left: var(--gutter);
+  top: calc(var(--bar) + var(--edge) + 66px);
+  border: 1px solid #557572;
+  background: #183d42ee;
+  color: #fff4d8;
+  padding: 5px 9px;
+}
+.cockpit #routeRead {
+  top: calc(var(--bar) + var(--edge));
+}
+footer {
+  gap: 15px;
+  background: #11343a;
+  color: #fff8e6;
+  padding: 12px max(var(--gutter), env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
+  box-shadow: 0 -1px 0 #547374;
+}
+.program {
+  font-size: 14px;
+  line-height: 1.15;
+  letter-spacing: 0.025em;
+}
+.program small {
+  font: 650 10px/1.15 var(--digital);
+  color: #bad2c7;
+  letter-spacing: 0.16em;
+  margin-bottom: 6px;
+}
+.acts {
+  gap: 6px;
+}
+.act {
+  position: relative;
+  min-height: 67px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 24px auto;
+  gap: 4px 3px;
+  align-content: center;
+  align-items: center;
+  padding: 6px 10px 7px;
+  background: #1e4448;
+  color: #f9f7e6;
+  border: 1px solid #49696a;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.act .trace {
+  display: block;
+  width: 48px;
+  height: 23px;
+  background: currentColor;
+  color: #9fcabb;
+  grid-area: 1/1;
+}
+.act .num {
+  grid-area: 1/2;
+  align-self: start;
+  justify-self: end;
+  padding: 0 3px;
+  line-height: 14px;
+  color: #a8c5ba;
+  border-color: #668680;
+  border-radius: 3px;
+  font-size: 10px;
+}
+.act .actName {
+  grid-area: 2/1/3/3;
+}
+.act small {
+  display: none;
+}
+.act[aria-pressed="true"] {
+  background: #f8d58d;
+  color: #233a34;
+  border-color: #fae4ac;
+}
+.act[aria-pressed="true"] .trace {
+  color: #754c24;
+}
+.act[aria-pressed="true"] .num {
+  background: transparent;
+  color: #674b24;
+  border-color: #ac884e;
+}
+.progress {
+  height: 3px;
+  background: #3e6260;
+}
+.progress i {
+  background: #f3bd70;
+}
+.play {
+  height: 44px;
+  width: 44px;
+  color: #fff0c4;
+  background: #21494b;
+  border: 1px solid #73928b;
+}
+.play:hover {
+  background: #335c59;
+}
+#joystick {
+  background: radial-gradient(
+    circle,
+    #eaf4df30 0 37%,
+    #143b4385 38% 65%,
+    #14363dcc 66%
+  );
+  border-color: #e4ebd1;
+  bottom: 18px;
+  left: max(var(--gutter), env(safe-area-inset-left));
+}
+#knob {
+  background: radial-gradient(circle at 40% 32%, #fff7dc, #e1c393);
+}
+#dashboard {
+  z-index: 1;
+}
+.inspecting .viewTools,
+.testing .viewTools,
+.inspecting #regionShortcut,
+.inspecting .live {
+  display: none !important;
+}
+.inspecting details {
+  margin-left: auto;
+}
+.inspecting #modelBar {
+  box-shadow: 0 4px 15px #102e3533;
+}
+.inspecting #modelBar :is(select, button) {
+  min-height: 40px;
+}
+:where(button, a, select, summary):focus-visible {
+  outline: 3px solid #ea6f34;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.48;
+}

@@ -1,0 +1,56 @@
+@media (pointer: coarse) {
+  .viewTools button {
+    min-width: 44px;
+  }
+  #navDialog .chartPin {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+@media (pointer: fine) {
+  @container flight (min-width:1001px) {
+    .flightHint #hint {
+      display: block;
+    }
+  }
+}
+main {
+  padding-top: env(safe-area-inset-top);
+  background: #f8f5e9;
+}
+body.simLandscape main {
+  padding-top: 0;
+}
+body.simLandscape :is(#guide, #navDialog) {
+  max-width: none;
+}
+@media (pointer: coarse) {
+  .commands button {
+    min-width: 56px;
+  }
+  #regionShortcut,
+  summary {
+    min-height: 44px;
+  }
+  .commands #bail:before,
+  .viewTools #fp:before {
+    display: none;
+  }
+  .commands #boost:before {
+    content: "按住";
+    min-width: 0;
+    height: auto;
+    display: inline;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    vertical-align: baseline;
+  }
+}
+@media (min-height: 540px) {
+  body:not(.simLandscape) .chartField {
+    aspect-ratio: 1.5;
+    min-height: 0;
+  }
+}

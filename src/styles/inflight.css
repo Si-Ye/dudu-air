@@ -1,0 +1,124 @@
+.stage { --strip-height:56px; --hud-y:var(--strip-height); --rail-edge:max(12px,env(safe-area-inset-right)); }
+.barFolded .stage { --hud-y:0px; }
+#flightHeader {
+  height:var(--strip-height); min-height:0; gap:8px;
+  padding:0 calc(var(--rail-edge) + 48px) 0 max(var(--gutter),env(safe-area-inset-left));
+  transition:transform .25s cubic-bezier(.22,.75,.2,1),opacity .2s;
+}
+.barFolded #flightHeader { transform:translateY(-102%); opacity:0; pointer-events:none; }
+#foldHeader {
+  position:absolute; z-index:7; top:calc((var(--strip-height) - 44px)/2); right:var(--rail-edge);
+  display:grid; place-items:center; width:44px; height:44px; padding:0; border:0;
+  border-radius:9px; color:#274f51; background:transparent; transition:top .25s,background .2s;
+}
+#foldHeader i { width:12px; height:12px; border-left:2px solid; border-top:2px solid; transform:translateY(3px) rotate(45deg); transition:transform .25s; }
+.barFolded #foldHeader { top:0; color:#f7f0d8; background:#163c42ed; border-radius:0 0 9px 9px; }
+.barFolded #foldHeader i { transform:translateY(-3px) rotate(225deg); }
+#foldHeader:hover { background:#d3dfd4; color:#244e50; }
+#flightHeader .topActions { gap:2px; }
+#flightHeader #regionShortcut { margin:0; width:44px; height:44px; min-width:44px; padding:0; border:0; background:transparent; display:grid; place-content:center; }
+#flightHeader #regionShortcut::before,#flightHeader #regionShortcut::after { content:none; }
+.mapGlyph { width:23px; height:22px; background:currentColor;
+  clip-path:path(evenodd,'M1 5 L8 2 L15 5 L22 2 L22 18 L15 21 L8 18 L1 21 Z M3 6.3 V18 L7 16.4 V4.8 Z M9 4.7 V16.4 L14 18.6 V6.9 Z M16 6.9 V18.6 L20 16.8 V5.1 Z'); }
+.soundGlyph { width:23px; height:20px; }
+.soundGlyph::before { content:''; position:absolute; left:0; top:1px; width:13px; height:18px; background:currentColor; clip-path:polygon(0 32%,35% 32%,92% 0,92% 100%,35% 68%,0 68%); }
+.soundGlyph::after { content:''; position:absolute; top:6px; left:15px; width:8px; height:8px; background:currentColor; clip-path:polygon(0 18%,18% 0,50% 32%,82% 0,100% 18%,68% 50%,100% 82%,82% 100%,50% 68%,18% 100%,0 82%,32% 50%); }
+#audio[aria-pressed=true] { color:#196757; background:#dcecdf; }
+#audio[aria-pressed=true] .soundGlyph::after { top:1px; left:14px; width:9px; height:18px; clip-path:path('M2 0 Q15 9 2 18 L1 16 Q11 9 1 2 Z M0 5 Q7 9 0 13 L0 11 Q3 9 0 7 Z'); }
+
+#toolsMenu { flex:0 0 auto; }
+#toolsMenu summary {
+  display:flex; align-items:center; justify-content:center; gap:7px; width:max-content; height:38px; min-height:38px;
+  padding:0 11px; border:1px solid #adbaaf; border-radius:20px; background:#edf0e3;
+  color:#234c4d; line-height:1; font-size:12px; font-weight:650;
+}
+#toolsMenu summary::before { content:''; width:15px; height:13px; box-shadow:none; background:currentColor;
+  clip-path:path('M0 1 H3 V0 H5 V1 H15 V3 H5 V4 H3 V3 H0 Z M0 9 H10 V8 H12 V9 H15 V11 H12 V13 H10 V11 H0 Z'); }
+#toolsMenu summary::after { content:none; }
+#toolsMenu[open] summary { background:#234c4d; color:#faf4df; }
+#toolsMenu .headerBtns {
+  top:calc(100% + 6px); right:0; width:218px; min-width:0; max-width:calc(100cqw - 66px);
+  max-height:calc(100cqh - var(--strip-height) - 12px); overscroll-behavior:contain;
+  padding:8px; display:grid; grid-template-columns:1fr 1fr; gap:4px;
+  border:1px solid #adbdb2; border-radius:12px; background:#faf7eb; box-shadow:0 8px 24px #13373d33;
+}
+#toolsMenu .qualityControl { grid-column:1/-1; padding:4px 2px 8px; margin:0 3px 2px; gap:2px 6px; border-bottom:1px solid #d2d9ca; }
+#toolsMenu .qualityControl select { min-height:38px; width:100%; }
+#toolsMenu .headerBtns :is(button,a) { min-height:44px; justify-content:center; padding:4px; margin:0; border:0; border-radius:6px; color:#294d4b; background:#eaf0e2; text-decoration:none; font-size:12px; }
+#toolsMenu .headerBtns :is(button,a):hover { background:#d9e7d8; }
+
+.hudRail {
+  position:absolute; z-index:3; top:calc(var(--hud-y) + 8px);
+  left:max(var(--gutter),env(safe-area-inset-left)); right:var(--rail-edge);
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:start; gap:6px;
+  transition:top .25s, right .25s; pointer-events:none;
+}
+.barFolded .hudRail { right:calc(var(--rail-edge) + 50px); }
+body .hudRail :is(.info,.utilityTools,.viewTools) { position:static; margin:0; }
+.hudRail .info { grid-column:1; grid-row:1; justify-self:start; }
+.hudRail .viewTools { grid-column:4; grid-row:1; }
+.hudRail .utilityTools { grid-column:3; grid-row:1; }
+.hudRail :is(.utilityTools,.viewTools) button { pointer-events:auto; }
+#compass {
+  grid-area:1/2; justify-self:center; width:min(100%,286px); min-width:0; padding:4px 9px;
+  color:#e2eadf; background:#143a42df; border:1px solid #a8bbac80; border-radius:7px;
+  font:600 10px/1.15 var(--digital); overflow:hidden;
+}
+.compassReadout { display:flex; align-items:baseline; gap:5px; line-height:13px; }
+.compassReadout #regionNow { font:600 10px/13px system-ui; color:#e0eadc; }
+#gridNow { color:#b6cdbd; }
+#trackNow { margin-left:auto; color:#ffe1a4; font-size:12px; }
+.bearingWindow { position:relative; height:20px; overflow:hidden; margin-top:1px; border-top:1px solid #b4ccbf50; }
+#bearingScale { position:absolute; inset:0 auto 0 50%; width:300%; }
+#bearingScale i { position:absolute; top:0; width:1px; height:4px; background:#c0d4c7; }
+#bearingScale i:not(:empty) { width:24px; height:auto; padding-top:5px; text-align:center; background:linear-gradient(#e0ece1,#e0ece1) center top/1px 5px no-repeat; transform:translateX(-50%); color:#dae8dc; font:600 9px/12px var(--digital); }
+.bearingIndex,.bearingWindow #bearingTarget { display:block; position:absolute; width:7px; height:5px; left:50%; transform:translateX(-50%); background:#ffda8a; }
+.bearingIndex { top:0; clip-path:polygon(0 0,100% 0,50% 100%); }
+.bearingWindow #bearingTarget { bottom:0; width:9px; height:7px; background:#ffcd6c; clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%); }
+.bearingWindow #bearingTarget[data-edge="left"] { clip-path:polygon(0 50%,100% 0,80% 50%,100% 100%); }
+.bearingWindow #bearingTarget[data-edge="right"] { clip-path:polygon(100% 50%,0 0,20% 50%,0 100%); }
+.bearingWindow #bearingTarget[hidden] { display:none; }
+#compass #routeRead:not([hidden]) { position:static; max-width:none; margin:2px 0 0; padding:2px 0; border:0; background:none; color:#ffdb91; gap:4px; font:600 10px/1.3 system-ui; }
+#compass #routeArrow { width:12px; height:12px; min-width:12px; }
+.chartKey #chartLocation { font-variant-numeric:tabular-nums; }
+.chartGrid { position:absolute; pointer-events:none; color:#244f4d; font:600 9px/1 var(--digital); }
+.chartGrid.col { bottom:2px; transform:translateX(-50%); }
+.chartGrid.row { right:2px; transform:translateY(-50%); }
+body :is(#challengeRead,#notice) { transition:top .25s; }
+body #challengeRead,body.simLandscape #challengeRead,body.cockpit #challengeRead { top:calc(var(--hud-y) + 74px); }
+body #notice { top:calc(var(--hud-y) + 62px); }
+.inspecting .hudRail,.testing .hudRail,.testing #foldHeader { display:none; }
+@container flight (max-width:760px) {
+  .stage { --strip-height:46px; --rail-edge:8px; }
+  #flightHeader { gap:3px; }
+  #flightHeader .live { display:none; }
+  #flightHeader .topActions { margin-left:auto; gap:0; }
+  #toolsMenu summary { width:44px; height:44px; border:0; padding:0; background:transparent; }
+  #toolsMenu summary span { display:none; }
+  #flightHeader .brand small { display:none; }
+}
+@container flight (max-width:520px) {
+  #flightHeader .brand b { font-size:22px; }
+  #flightHeader .mark { display:none; }
+  .hudRail, .barFolded .hudRail {
+    right:var(--rail-edge); grid-template-columns:minmax(0,1fr) auto auto; gap:5px;
+  }
+  #compass { grid-area:1/1/2/-1; width:min(250px,calc(100% - 86px)); }
+  .hudRail .info { grid-area:2/1; }
+  .hudRail .utilityTools { grid-area:3/2/4/4; }
+  .hudRail .viewTools { grid-area:2/2/3/4; }
+  body:not(.simLandscape) #challengeRead { top:calc(var(--hud-y) + 115px); width:calc(100% - 129px); max-width:260px; }
+  body #notice { top:calc(var(--hud-y) + 170px); }
+}
+@container flight (max-width:379px) {
+  body #flightHeader .brand b { display:none; }
+  body #flightHeader .mark { display:block; margin:0; width:30px; }
+  #flightHeader { padding-left:8px; }
+}
+@container flight (max-height:390px) and (min-width:521px) {
+  body #challengeRead,body.simLandscape #challengeRead { top:calc(var(--hud-y) + 63px); }
+  #compass { padding-inline:5px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #flightHeader,#foldHeader,#foldHeader i,.hudRail,body :is(#challengeRead,#notice) { transition:none; }
+}

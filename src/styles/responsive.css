@@ -1,0 +1,370 @@
+@media (hover: hover) {
+  .viewTools button:hover:enabled,
+  #regionShortcut:hover,
+  summary:hover {
+    box-shadow: inset 0 0 0 1px #637c72;
+  }
+  .act:hover:enabled {
+    border-color: #e2c992;
+    background: #2c5454;
+  }
+  .act[aria-pressed="true"]:hover {
+    background: #f9d995;
+  }
+  .commands button:hover:enabled {
+    filter: brightness(1.05);
+  }
+}
+@media (pointer: coarse) {
+  .headerBtns #wide {
+    display: flex;
+  }
+  .viewTools button {
+    min-height: 44px;
+  }
+  .flightHint {
+    left: calc(var(--gutter) + 124px);
+  }
+  .flightHint #phase {
+    border-radius: 5px;
+  }
+  .headerBtns :is(button, a) {
+    min-height: 44px;
+  }
+  .live {
+    gap: 6px;
+  }
+}
+@media (pointer: fine) {
+  #joystick {
+    display: none;
+  }
+  .flightHint {
+    left: var(--gutter);
+  }
+}
+@container flight (max-width:1000px) {
+  .brand small {
+    display: none;
+  }
+  .program {
+    display: none;
+  }
+  .act {
+    padding-inline: 9px;
+  }
+  .flightHint #phase {
+    border-radius: 5px;
+  }
+  .commands,
+  .cockpit .commands {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .commands #modeBtn {
+    grid-column: 1/-1;
+    justify-self: stretch;
+  }
+  .viewTools button {
+    padding: 0 8px;
+  }
+}
+@container flight (max-width:620px) {
+  main {
+    --bar: 52px;
+  }
+  header {
+    height: 52px;
+    gap: 7px;
+    padding-inline: max(10px, env(safe-area-inset-left))
+      max(10px, env(safe-area-inset-right));
+  }
+  .brand {
+    gap: 5px;
+  }
+  .brand b {
+    font-size: 23px;
+  }
+  .mark {
+    scale: 0.76;
+    transform-origin: right;
+    width: 22px;
+    margin-left: -4px;
+  }
+  .live {
+    font-size: 10px;
+    gap: 5px;
+  }
+  .led {
+    width: 5px;
+    height: 5px;
+  }
+  summary {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 7px;
+    font-size: 11px;
+    border: 0;
+    background: transparent;
+  }
+  #regionShortcut {
+    height: 44px;
+    padding: 0 3px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    margin: 0;
+    gap: 3px;
+  }
+  #regionNow {
+    font-size: 11px;
+  }
+  .info {
+    top: 63px;
+    gap: 9px;
+    padding: 7px 9px;
+    border-left-width: 3px;
+  }
+  .metric strong {
+    font-size: 21px;
+  }
+  .metric + .metric {
+    padding-left: 9px;
+  }
+  .metric {
+    font-size: 8px;
+  }
+  .metric span {
+    font-size: 9px;
+    letter-spacing: 0.07em;
+  }
+  .viewTools {
+    top: 63px;
+  }
+  .viewTools button {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .viewTools #fp:before {
+    display: none;
+  }
+  #camLabel:before {
+    margin-right: 3px;
+  }
+  .commands,
+  .cockpit .commands {
+    gap: 5px;
+    bottom: 13px;
+  }
+  .commands button {
+    height: 44px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .flightHint {
+    left: var(--gutter);
+    bottom: 135px;
+    transform: none;
+  }
+  #joystick {
+    bottom: 14px;
+  }
+  .cockpit #dashboard {
+    width: min(320px, 85cqw);
+    height: 82px;
+    bottom: 134px;
+  }
+  .acts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .act {
+    min-height: 44px;
+    grid-template: 15px auto / 1fr auto;
+    gap: 1px;
+    padding: 4px 6px;
+    font-size: 11px;
+    justify-content: stretch;
+  }
+  .act .trace {
+    width: 31px;
+    height: 14px;
+  }
+  .act .num {
+    line-height: 12px;
+    font-size: 9px;
+  }
+  .actName {
+    text-align: left;
+  }
+  footer {
+    gap: 7px;
+    padding: 7px max(8px, env(safe-area-inset-right))
+      max(7px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  .play {
+    width: 44px;
+    height: 44px;
+  }
+  #routeRead {
+    top: 119px;
+    font-size: 11px;
+  }
+  .cockpit #routeRead {
+    top: 115px;
+  }
+  #notice {
+    top: 150px;
+    max-width: 83%;
+    white-space: nowrap;
+  }
+}
+@container flight (max-height:520px) and (min-width:510px) {
+  header {
+    height: 44px;
+    gap: 12px;
+  }
+  .brand b {
+    font-size: 23px;
+  }
+  .brand small {
+    display: none;
+  }
+  summary,
+  #regionShortcut {
+    min-height: 44px;
+    height: 44px;
+  }
+  .info,
+  .viewTools {
+    top: 50px;
+  }
+  .info {
+    padding: 5px 9px;
+    gap: 10px;
+  }
+  .metric + .metric {
+    padding-left: 10px;
+  }
+  .metric strong {
+    font-size: 19px;
+  }
+  .metric span {
+    font-size: 8px;
+    margin-bottom: 1px;
+  }
+  .metric {
+    font-size: 8px;
+  }
+  .viewTools button {
+    font-size: 11px;
+  }
+  .commands,
+  .cockpit .commands {
+    bottom: 7px;
+    gap: 4px;
+    grid-template-columns: auto auto;
+  }
+  .commands button,
+  .commands #boost,
+  .commands #bail {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  #joystick {
+    width: 90px;
+    height: 90px;
+    bottom: 9px;
+  }
+  .flightHint {
+    bottom: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .cockpit #dashboard {
+    height: min(69px, 19cqh);
+    width: min(31cqw, 255px);
+    bottom: 7px;
+  }
+  .acts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .act {
+    min-height: 44px;
+    grid-template: 14px auto / 1fr auto;
+    gap: 1px;
+    padding: 4px 6px;
+    font-size: 11px;
+    justify-content: stretch;
+  }
+  .act .trace {
+    height: 13px;
+    width: 34px;
+  }
+  .act .num {
+    line-height: 11px;
+    font-size: 8px;
+  }
+  .play {
+    height: 44px;
+    width: 44px;
+  }
+  footer {
+    gap: 6px;
+    padding: 5px max(8px, env(safe-area-inset-right))
+      max(5px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  #routeRead {
+    top: 99px;
+  }
+  .cockpit #routeRead {
+    top: 50px;
+  }
+  #notice {
+    top: 53px;
+  }
+  .headerBtns {
+    max-height: calc(100cqh - 53px);
+    overflow: auto;
+  }
+}
+@container flight (max-width:350px) {
+  .mark {
+    display: none;
+  }
+  .live {
+    font-size: 9px;
+  }
+  .act {
+    padding-inline: 4px;
+  }
+  .viewTools button {
+    padding: 0 5px;
+  }
+  .info {
+    padding-inline: 6px;
+    gap: 7px;
+  }
+  .metric + .metric {
+    padding-left: 7px;
+  }
+}
+@keyframes quietNotice {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #routeArrow:after {
+    transition: none;
+  }
+  #notice.visible {
+    animation: quietNotice 1.7s step-end both;
+  }
+}

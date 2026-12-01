@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { QualityPolicy } from '../src/core/quality-policy.js';
+const q = new QualityPolicy(true);
+assert.equal(q.level,1);
+for(let i=0;i<130;i++) q.sample(34);
+assert.equal(q.level,0,'sustained load lowers quality');
+for(let i=0;i<1800;i++) q.sample(16);
+assert.equal(q.level,1,'stable headroom promotes after 20 seconds');
+q.select('2');
+for(let i=0;i<4000;i++) q.sample(100);
+assert.equal(q.level,2,'manual choice remains locked');
+q.select('auto');
+for(let i=0;i<20;i++) q.sample(100);
+q.sample(30000);
+assert.equal(q.bad,0,'background gap resets evidence');
+assert.equal(q.level,2);
+console.log('PASS auto downgrade, delayed upgrade, manual lock, interrupted sample reset');

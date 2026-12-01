@@ -1,0 +1,26 @@
+{
+  "name": "dudu-air",
+  "private": true,
+  "version": "11.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "node scripts/build.mjs",
+    "test": "node tests/offline.mjs",
+    "test:flight": "node tests/simulation.mjs",
+    "test:photo": "node tests/photo-presets.mjs",
+    "test:controls": "node tests/desktop-controls.mjs && node tests/flight-hud.mjs && node tests/course-flight.mjs --touch",
+    "test:physics": "node tests/timestep.mjs && node tests/presentation.mjs && node tests/quality.mjs && node tests/challenge.mjs && node tests/walking.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.65.1",
+    "vite": "7.3.8"
+  }
+}

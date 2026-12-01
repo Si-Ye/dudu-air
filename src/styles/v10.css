@@ -1,0 +1,116 @@
+/* Flight controls use the two lower thumb zones; the center stays open. */
+body .commands, body.cockpit .commands, body.simLandscape .commands {
+  position:absolute; right:max(18px,env(safe-area-inset-right)); bottom:max(24px,env(safe-area-inset-bottom));
+  display:block; width:212px; height:178px; pointer-events:none;
+}
+body .commands button { position:absolute; display:grid; place-items:center; pointer-events:auto; padding:0; min-width:0; border:1px solid #a4bfb0; border-radius:50%; background:#173d43d9; color:#fff9e9; font-size:0; box-shadow:inset 0 1px 2px #fff4,0 3px 9px #0e303c45; touch-action:none; }
+body .commands :is(#boost,#modeBtn,#bail,#stuntToggle) { font-size:0; }
+body .commands button::before, body .commands button::after { position:absolute; margin:0; padding:0; background:none; min-width:0; border-radius:0; }
+body .commands #boost { right:0; bottom:0; width:66px; height:66px; background:#efd18edf; color:#29474a; border:2px solid #fff0be; }
+body .commands #boost::before { content:'⇈'; font:700 34px/1 Arial; border:0; width:auto; height:auto; }
+body .commands #boost.down { background:#fff0bd; box-shadow:0 0 0 5px #ffd78355,inset 0 2px 7px #805d35; }
+body .commands #stuntToggle { right:84px; bottom:52px; width:66px; height:66px; border:2px solid #c3dbcf; background:#1b4c50e8; }
+.stuntGlyph { display:block; width:28px; height:21px; border:3px solid #f6dfae; border-radius:50%; transform:rotate(-25deg); }
+.stuntGlyph::after { content:''; position:absolute; right:-6px; top:1px; width:0; height:0; border-left:8px solid #f6dfae; border-block:5px solid transparent; transform:rotate(28deg); }
+body .commands #modeBtn { right:94px; bottom:134px; width:44px; height:44px; }
+body .commands #modeBtn::before { content:'✈'; font:28px/1 Arial; border:0; width:auto; height:auto; }
+body .commands #bail { right:6px; bottom:112px; width:46px; height:46px; background:#774536df; border-color:#e9b59a; }
+body .commands #bail::before { content:''; display:block; top:10px; width:22px; height:11px; border:2px solid #ffe3c4; border-radius:20px 20px 0 0; }
+body .commands #bail::after { content:''; top:23px; width:22px; height:12px; background:linear-gradient(58deg,transparent 45%,#ffe3c4 47% 53%,transparent 55%),linear-gradient(-58deg,transparent 45%,#ffe3c4 47% 53%,transparent 55%); }
+body .commands #bail.relaunch::before { content:'↻'; width:auto; height:auto; top:auto; border:0; font:30px/1 Arial; }
+body .commands #bail.relaunch::after { display:none; }
+body .viewTools { top:calc(var(--bar) + 12px); right:max(14px,env(safe-area-inset-right)); display:flex; padding:0; gap:7px; border:0; background:transparent; box-shadow:none; }
+body .viewTools button, .utilityTools button { width:44px; height:44px; min-width:44px; padding:0; border:1px solid #a2bbae; border-radius:50%; color:#fff9e9; background:#20484bdc; box-shadow:inset 0 1px 1px #fff3; }
+body .viewTools #fp { font-size:0; position:relative; border-right:1px solid #a2bbae; }
+body .viewTools #fp::before { content:''; display:block; position:absolute; inset:12px 9px; width:auto; height:auto; border:2px solid currentColor; border-radius:10px 10px 2px 2px; background:none; }
+body .viewTools #fp::after { content:''; position:absolute; height:17px; width:2px; background:currentColor; top:13px; left:20px; }
+body .viewTools #cam { display:grid; place-items:center; }
+body .viewTools #cam i { display:block; width:22px; height:14px; border:2px solid currentColor; border-radius:50%; position:relative; background:none; }
+body .viewTools #cam i::after { content:''; position:absolute; left:7px; top:3px; width:6px; height:6px; background:currentColor; border-radius:50%; }
+body #camLabel { display:none; }
+.utilityTools { position:absolute; z-index:4; right:max(116px,calc(env(safe-area-inset-right) + 102px)); top:calc(var(--bar) + 12px); display:flex; gap:7px; }
+.utilityTools button { display:grid; place-items:center; cursor:pointer; }
+.cameraGlyph { position:relative; display:block; width:23px; height:16px; border:2px solid currentColor; border-radius:4px; }
+.cameraGlyph::before { content:''; position:absolute; width:7px; height:7px; border:2px solid currentColor; border-radius:50%; left:6px; top:2px; }
+.cameraGlyph::after { content:''; position:absolute; width:10px; height:4px; border-radius:2px 2px 0 0; background:currentColor; top:-6px; left:3px; }
+body #joystick { width:128px; height:128px; left:max(22px,env(safe-area-inset-left)); bottom:max(24px,env(safe-area-inset-bottom)); border:2px solid #9eada1; border-radius:50%; background:radial-gradient(circle,#142e37 0 42%,#3b5558 43% 48%,#708780 49% 51%,#263c43 52% 64%,#53696a 65% 68%,#152e37 69%); box-shadow:inset 0 3px 8px #0008,0 3px 10px #163b3f66; }
+body #joystick::before { content:''; position:absolute; inset:9px; border:1px solid #8eaaa399; border-radius:50%; background:none; box-shadow:inset 0 2px 4px #0b2429; }
+body #joystick::after { content:''; position:absolute; inset:0; border-radius:50%; pointer-events:none; background:radial-gradient(circle at 14% 14%,#d2d5c7 0 2px,transparent 3px),radial-gradient(circle at 86% 14%,#d2d5c7 0 2px,transparent 3px),radial-gradient(circle at 14% 86%,#d2d5c7 0 2px,transparent 3px),radial-gradient(circle at 86% 86%,#d2d5c7 0 2px,transparent 3px); }
+body #joystick #knob { width:56px; height:56px; border:3px solid #bdc1ac; background:radial-gradient(circle at 42% 35%,#758684,#40585c 62%,#233b43 64%); box-shadow:inset 0 2px 3px #fff5,inset 0 -4px 7px #0c273c99,0 5px 8px #0009,0 0 0 3px #152d37; }
+body #joystick.engaged #knob { border-color:#efd79e; box-shadow:inset 0 2px 3px #fff4,0 3px 6px #0009,0 0 0 3px #b69862; }
+body #joystick span { color:#d5dfcf; font-size:9px; font-weight:500; text-shadow:0 1px #142e37; }
+body #joystick #stickTop { top:9px; }
+body #joystick #stickBottom { bottom:9px; }
+body .flightHint { bottom:17px; left:174px; font-size:11px; }
+body .flightHint #hint { display:none; }
+body.cockpit #dashboard { bottom:24px; width:280px; height:83px; transform:translateX(-50%) scale(.9); transform-origin:center bottom; }
+body .info { padding:6px 10px; gap:10px; }
+body .metric strong { font-size:24px; }
+body .metric span { font-size:10px; }
+body #stuntWheel { --wheel:min(310px,calc(100vw - 20px),calc(100dvh - 20px)); position:fixed; inset:0; margin:auto; padding:0; width:var(--wheel); height:var(--wheel); max-width:none; max-height:none; overflow:visible; border:0; border-radius:50%; background:radial-gradient(circle,#183d43f2 0 23%,#173d43bd 24% 38%,#577673aa 39% 40%,#173d43ee 41% 70%,transparent 71%); color:#fff9e9; }
+#stuntWheel::backdrop { background:#0e263b69; backdrop-filter:blur(2px); }
+#stuntWheel .progress { display:none; }
+#wheelClose { position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%); width:54px; height:54px; padding:0; border:1px solid #a8c2b0; border-radius:50%; color:#f6dfae; background:#254e50; font:30px/1 Arial; }
+#stuntWheel .acts { display:block; position:absolute; inset:0; padding:0; overflow:visible; }
+#stuntWheel .act { --x:0;--y:-1; position:absolute; left:calc(50% + var(--x)*var(--wheel)*.32); top:calc(50% + var(--y)*var(--wheel)*.32); transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; box-sizing:border-box; width:72px; height:72px; min-height:0; padding:5px; border:1px solid #a7c7b3; border-radius:50%; font-size:11px; line-height:1.15; background:#214d50; color:#fff9e9; }
+#stuntWheel .act:nth-child(2) { --x:.866;--y:-.5; }
+#stuntWheel .act:nth-child(3) { --x:.866;--y:.5; }
+#stuntWheel .act:nth-child(4) { --x:0;--y:1; }
+#stuntWheel .act:nth-child(5) { --x:-.866;--y:.5; }
+#stuntWheel .act:nth-child(6) { --x:-.866;--y:-.5; }
+#stuntWheel .act .trace { flex:none; width:38px; height:22px; margin:0; }
+#stuntWheel .act .num, #stuntWheel .act small { display:none; }
+#stuntWheel .act .actName { white-space:nowrap; }
+#stuntWheel .act[aria-pressed=true] { background:#efd18e; color:#29474a; }
+.inspecting :is(.utilityTools,.commands),.testing :is(.utilityTools,.commands) { display:none!important; }
+/* Photo controls are HTML; only the WebGL buffer is exported. */
+.photoMode .stage>:not(#view):not(#photoUI),.photoMode main>:not(.stage) { display:none!important; }
+#photoUI { position:absolute; z-index:20; inset:0; color:#fff9e9; pointer-events:none; }
+#photoUI[hidden] { display:none; }
+.photoTop { position:absolute; top:max(16px,env(safe-area-inset-top)); left:max(18px,env(safe-area-inset-left)); right:max(18px,env(safe-area-inset-right)); display:flex; align-items:center; gap:12px; font-size:15px; text-shadow:0 1px 3px #122d3c; }
+.photoTop small { margin-left:auto; font-size:12px; }
+#photoUI button { display:grid; place-items:center; pointer-events:auto; width:44px; height:44px; padding:0; border:1px solid #eef5e2b0; border-radius:50%; color:#fff9e9; background:#193d47b8; font:24px/1 Arial; }
+.photoBottom { position:absolute; bottom:max(20px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:grid; justify-items:center; gap:9px; white-space:nowrap; text-shadow:0 1px 3px #122d3c; }
+.photoActions { display:flex; align-items:center; gap:24px; }
+#photoUI #photoShutter { width:68px; height:68px; background:#fff9e9; border:3px solid #193d47; box-shadow:0 0 0 2px #fff9e9; }
+#photoShutter i { display:block; width:50px; height:50px; border-radius:50%; background:#eef0df; border:2px solid #b4bdaa; }
+.photoHint,.photoBottom small { font-size:11px; color:#fff9e9; }
+/* Dialogs reflow by orientation, with a readable minimum type size. */
+body :is(#guide,#navDialog) { font-size:14px; line-height:1.55; }
+body :is(#guide,#navDialog) p { font-size:13px; }
+body #modelBar { box-sizing:border-box; max-width:calc(100% - 24px); font-size:13px; }
+body #modelBar :is(button,select) { min-height:44px; font-size:13px; }
+@media (orientation:portrait) and (max-width:600px) {
+  body:not(.simLandscape) .brand b { font-size:24px; }
+  body:not(.simLandscape) .mark { display:none; }
+  body:not(.simLandscape) .live { display:none; }
+  body:not(.simLandscape) .utilityTools { top:calc(var(--bar) + 64px); right:14px; }
+  body:not(.simLandscape) #joystick { left:14px; }
+  body:not(.simLandscape) .commands { right:16px; }
+  body:not(.simLandscape) .flightHint { left:14px; bottom:166px; }
+  body:not(.simLandscape).cockpit #dashboard { bottom:218px; width:310px; transform:translateX(-50%) scale(.9); }
+  body:not(.simLandscape) #challengeRead { top:calc(var(--bar) + 124px); max-width:calc(100% - 52px); }
+  body:not(.simLandscape) #modelBar { width:calc(100% - 24px); flex-wrap:wrap; justify-content:center; gap:8px; padding:10px; }
+  body:not(.simLandscape) #modelBar>span { display:none; }
+  body:not(.simLandscape) #navDialog { width:calc(100vw - 24px); padding:14px; }
+  body:not(.simLandscape) #navDialog .navBody { grid-template-columns:1fr; }
+  body:not(.simLandscape) #navDialog .chartField { aspect-ratio:2.1; }
+  body:not(.simLandscape) .photoTop { flex-wrap:wrap; }
+  body:not(.simLandscape) .photoTop small { flex-basis:100%; padding-left:56px; margin-top:-7px; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  body :is(#guide,#navDialog) { width:min(780px,calc(100vw - 32px)); max-height:calc(100dvh - 20px); padding:12px 18px; }
+  body #navDialog .navBody { grid-template-columns:1.1fr 1fr; }
+  body #navDialog .chartField { aspect-ratio:2.8; min-height:100px; }
+  body #challengeChoices { grid-template-columns:repeat(4,1fr); }
+  body #guide dl { display:grid; grid-template-columns:78px 1fr 78px 1fr; gap:0 10px; }
+  body #guide :is(dt,dd) { margin:0; padding-block:7px; font-size:12px; }
+  body #guide h2,body #navDialog h2 { font-size:20px; }
+  .photoBottom { gap:5px; bottom:16px; }
+  .photoHint { display:none; }
+}
+body.simLandscape #stuntWheel { --wheel:min(310px,calc(100vw - 20px)); inset:50% auto auto 50%; transform:translate(-50%,-50%) rotate(90deg); }
+body.simLandscape .utilityTools { top:calc(var(--bar) + 12px); right:116px; }
+body.simLandscape #photoUI .photoTop { top:14px; }
+body.simLandscape #photoUI .photoHint { display:none; }
+@media (prefers-reduced-motion:reduce) { #stuntWheel, .commands button, #knob { transition:none; } }
