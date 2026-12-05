@@ -13,8 +13,10 @@ import { placeMap } from '../world/harbors.js';
 import { resetSmoke } from '../effects/trails.js';
 import { release } from './input-reset.js';
 import { refresh } from './instruments.js';
-import { cruise } from '../simulation/tuning.js';
-import { feedback, tone } from './feedback.js';
+import { CRUISE as cruise } from '../club/shared/flight.js';
+import { feedback, playSound } from './feedback.js';
+import { openNavigation } from './navigation.js';
+import { clubActive } from '../club/client/mode.js';
 
 let selected = 0, lastIndex = -1, lastStatus = 'idle';
 const courseGroup = new T.Group();
@@ -29,6 +31,7 @@ const guide = $('challengeGuide');
 const arrow = $('challengeArrow');
 
 function startChallenge(regionIndex = selected) {
+  if (clubActive()) return;
   selected = regionIndex;
   const { start, gates } = courses[selected];
   relaunch();
@@ -63,6 +66,7 @@ function startChallenge(regionIndex = selected) {
 }
 
 function exitChallenge() {
+  if (clubActive() || challenge.status === 'idle') return;
   challenge.status = 'idle';
   updateChallenge();
   feedback('已返回自由飞行');
@@ -119,7 +123,7 @@ function stepChallenge(from, dt) {
     challenge.update(from.toArray(), rig.position.toArray(), dt);
     for (let i = previous; i < challenge.index; i++) {
       rings[i].userData.passedAt = flightState.clock;
-      tone(440 + i * 55,880 + i * 110,i === challenge.gates.length - 1 ? .36 : .19,'sine');
+      playSound(i === challenge.gates.length - 1 ? 'win' : 'ring');
     }
   }
 }
@@ -131,11 +135,12 @@ function bindChallenge() {
     button.onclick = () => startChallenge(i);
     $('challengeChoices').append(button);
   });
-  $('challengeMenu').onclick = () => {
-    $('regionShortcut').click();
-    $('challengeChoices').scrollIntoView({ block: 'nearest' });
-  };
+  $('challengeMenu').onclick = () => openNavigation(true);
   $('challengeRestart').onclick = () => startChallenge();
   $('challengeExit').onclick = exitChallenge;
+  $('crashRestart').onclick = () => {
+    if (flightState.mode !== 'crashed') return;
+    $(challenge.status === 'idle' ? 'restartFlight' : 'challengeRestart').click();
+  };
 }
-export { bindChallenge, startChallenge, stepChallenge, updateChallenge };
+export { bindChallenge, exitChallenge, startChallenge, stepChallenge, updateChallenge };

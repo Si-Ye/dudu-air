@@ -1,22 +1,31 @@
+import { actionForKey, nativeFocusKey, nativeKeyChord } from './input-bindings.js';
 import { clamp } from '../core/math.js';
 import { $, canvas } from '../core/renderer.js';
 import { bindJoystick } from './joystick.js';
 import { release } from './input-reset.js';
-import { airborne, keys } from '../simulation/flight-context.js';
+import { airborne, keys, nextFlightMode } from '../simulation/flight-context.js';
 import { flightState, viewState } from '../state/session.js';
 import { acts, guide, refresh } from './instruments.js';
 import { inspecting, modelView } from './gallery.js';
-import { beginAct, takeControl } from '../simulation/flight.js';
+import { beginAct, engageAutopilot, takeControl } from '../simulation/flight.js';
+import { fireWeapon } from '../simulation/ordnance.js';
 import { perfMode } from '../diagnostics/benchmark.js';
 import { firstPerson } from './camera.js';
 import { eject, relaunch } from '../simulation/rescue.js';
-import { buzz, feedback, tone } from './feedback.js';
+import { buzz, feedback, playSound } from './feedback.js';
 import { nav } from './navigation.js';
 import { uiState } from '../state/ui.js';
 import { bindOrientation, stageMotion } from './orientation.js';
 import { openPhoto } from './photo.js';
 
+import { clubHandlesControl,clubCanFly,clubSelectStunt } from '../club/client/index.js';
+import { clubActive } from '../club/client/mode.js';
+import { soloFlare } from '../club/flares.js';
+import { lookScale } from '../club/input-settings.js';
+import { exitChallenge } from './challenge.js';
+import { bindGuide, openGuide } from './guide.js';
 function manualCam() {
+  if(clubActive())return;
   if (flightState.mode === 'auto' && viewState.camMode !== 4) {
     viewState.camMode = 3;
     viewState.orbit = viewState.elevation = 0;
@@ -25,16 +34,49 @@ function manualCam() {
   takeControl();
 }
 
-function toggleMode() {
-  if (!flightState.playing || !airborne()) return;
-  if (flightState.mode === 'auto') manualCam();
-  else {
-    viewState.camMode = 0;
-    viewState.orbit = viewState.elevation = 0;
-    viewState.zoom = 1;
-    beginAct(0, true);
-  }
+function startFreeFlight() {
+  if (clubActive()) return;
+  toolsMenu.open = false;
+  if (inspecting) modelView(false);
+  release();
+  exitChallenge();
+  if (!airborne()) relaunch();
+  flightState.playing = true;
+  manualCam();
   refresh();
+  feedback('自由飞行');
+}
+
+function startAirshow() {
+  if (clubActive()) return;
+  toolsMenu.open = false;
+  if (inspecting) modelView(false);
+  release();
+  exitChallenge();
+  if (!airborne()) relaunch();
+  flightState.playing = true;
+  viewState.camMode = 0;
+  viewState.orbit = viewState.elevation = 0;
+  viewState.zoom = 1;
+  beginAct(0, true);
+}
+
+function toggleMode() {
+  if (clubActive() || !flightState.playing || !airborne()) return;
+  switch (nextFlightMode()) {
+    case 'manual':
+      manualCam();
+      break;
+    case 'autopilot':
+      release();
+      exitChallenge();
+      engageAutopilot();
+      feedback('自动驾驶');
+      break;
+    case 'auto':
+      startAirshow();
+      break;
+  }
 }
 
 function pause() {
@@ -52,6 +94,8 @@ function cycleCamera() {
 }
 
 function actionKey(code) {
+  if(clubHandlesControl(code))return;
+  if (toolsMenu.open || document.querySelector('dialog[open]:not(#guide):not(#stuntWheel)')) return;
   if (uiState.photo || uiState.wheel) return;
   if (perfMode) return;
   if (code === 'KeyM') {
@@ -68,7 +112,7 @@ function actionKey(code) {
     if (guide.open) guide.close();
     else {
       release();
-      guide.showModal();
+      openGuide();
       refresh();
     }
     return;
@@ -85,10 +129,18 @@ function actionKey(code) {
     return;
   }
   if (code === 'KeyR' && !airborne()) {
-    relaunch();
+    if (flightState.mode === 'crashed') $('crashRestart').click();
+    else relaunch();
     return;
   }
   if (!flightState.playing) return;
+  if (code === 'KeyJ' || code === 'TouchGun' || code === 'KeyK') {
+    if (!airborne() || nav.open || toolsMenu.open) return;
+    if (code !== 'KeyK') keys.add(code);
+    fireWeapon(code === 'KeyK');
+    return;
+  }
+  if (code === 'KeyN') return soloFlare();
   if (code === 'KeyE') {
     eject();
     return;
@@ -105,7 +157,7 @@ function actionKey(code) {
   if (code.startsWith('Shift') && airborne()) {
     keys.add(code);
     feedback('加速');
-    tone(170, 430, 0.18, 'triangle', 0.032);
+    playSound('boost');
     buzz(12);
     refresh();
   }
@@ -121,6 +173,7 @@ function orbitBy(dx, dy) {
 }
 
 function bindControls() {
+  bindGuide();
   const fold = $('foldHeader'), header = $('flightHeader');
   fold.onclick = () => {
     const folded = document.body.classList.toggle('barFolded');
@@ -131,10 +184,10 @@ function bindControls() {
     fold.setAttribute('aria-label', fold.title);
   };
   bindJoystick(
-    () =>
+    () => clubActive() ? clubCanFly() && !document.querySelector('dialog[open]') :
       flightState.playing &&
-      !guide.open &&
-      !nav.open &&
+      !toolsMenu.open &&
+      !document.querySelector('dialog[open]') &&
       !inspecting &&
       !uiState.photo && !uiState.wheel &&
       flightState.mode !== 'crashed',
@@ -143,59 +196,107 @@ function bindControls() {
     },
   );
   window.addEventListener('keydown', (e) => {
+    const code = actionForKey(e.code);
     if (uiState.photo || uiState.wheel) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (nativeKeyChord(e)) return;
     if (
-      nav.open ||
-      (guide.open && e.code !== 'KeyH') ||
-      e.target.closest?.('select,input,textarea')
+      toolsMenu.open || nav.open ||
+      document.querySelector('dialog[open]:not(#guide)') ||
+      (guide.open && code !== 'KeyH') ||
+      e.target.closest?.('select,input,textarea,[contenteditable]')
     )
       return;
-    if (
-      e.code === 'Space' &&
-      e.target.closest?.('button,summary,a') &&
-      e.target.matches(':focus-visible')
-    )
-      return;
-    if (!/^(Key[WASDECRHFMGP]|Digit[1-6]|Shift(Left|Right)|Space)$/.test(e.code)) return;
+    if (nativeFocusKey(e)) return;
+    if (!code || !/^(Key[WASDECRHFMGPJKNL]|Digit[1-6]|Shift(Left|Right)|Space)$/.test(code)) return;
     e.preventDefault();
-    if (!e.repeat) actionKey(e.code);
+    if (!e.repeat) actionKey(code);
   });
   window.addEventListener('keyup', (e) => {
-    if (keys.delete(e.code)) refresh();
+    if (keys.delete(actionForKey(e.code))) refresh();
   });
+  document.addEventListener('dudu-bindings-change', release);
   window.addEventListener('blur', release);
+  window.addEventListener('pagehide', release);
+  toolsMenu.addEventListener('toggle', () => { if (toolsMenu.open) release(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) release();
   });
-  acts.forEach((b, i) => (b.onclick = () => beginAct(i)));
+  acts.forEach((b, i) => (b.onclick = () => clubActive() ? clubSelectStunt(i) : beginAct(i)));
   $('cam').onclick = cycleCamera;
   $('modeBtn').onclick = toggleMode;
   $('play').onclick = pause;
   $('bail').onclick = eject;
+  // Native click synthesis is unreliable for a second finger while the stick is held.
+  const actions = $('clubCombatControls');
+  const taps = new Map();
+  actions.addEventListener('pointerdown', event => {
+    const button = event.target.closest('#bail,#stuntToggle,#soloFlare,[data-hud]');
+    if (event.pointerType !== 'touch' || !button || button.disabled) return;
+    taps.set(event.pointerId, button);
+    button.setPointerCapture(event.pointerId);
+  });
+  actions.addEventListener('pointerup', event => {
+    const button = taps.get(event.pointerId);
+    if (!button) return;
+    taps.delete(event.pointerId);
+    if (button.contains(document.elementFromPoint(event.clientX, event.clientY))) button.click();
+  });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    actions.addEventListener(type, event => taps.delete(event.pointerId));
+  }
+  document.addEventListener('dudu-input-reset', () => taps.clear());
+  actions.addEventListener('click', event => {
+    if ((event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents)
+        && event.target.closest('#bail,#stuntToggle,#soloFlare,[data-hud]')) {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+    }
+  }, true);
+  const captured = new Map();
+  function releaseControl(button, pointerId, code) {
+    if (captured.get(button)?.pointerId !== pointerId) return;
+    captured.delete(button);
+    if (button.hasPointerCapture(pointerId)) button.releasePointerCapture(pointerId);
+    if (keys.delete(code)) refresh();
+  }
+  function bindHold(button, code) {
+    button.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || button.disabled || captured.has(button)) return;
+      event.preventDefault();
+      captured.set(button, { pointerId: event.pointerId, code });
+      button.setPointerCapture(event.pointerId);
+      actionKey(code);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      button.addEventListener(type, event => releaseControl(button, event.pointerId, code));
+    }
+  }
+  const gun = $('gunFire');
+  bindHold(gun, 'TouchGun');
+  gun.addEventListener('click', e => {
+    if (!e.detail) { actionKey('TouchGun'); keys.delete('TouchGun'); }
+  });
+  const missile = $('missileFire');
+  missile.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    actionKey('KeyK');
+  });
+  missile.addEventListener('click', e => {
+    if (!e.detail) actionKey('KeyK');
+  });
   $('restartFlight').onclick = () => {
     release();
     relaunch({ fromStart: airborne() });
   };
-  $('help').onclick = () => actionKey('KeyH');
+  $('help').onclick = () => { toolsMenu.open = false; release(); openGuide(); refresh(); };
   guide.addEventListener('close', () => {
     release();
     (header.inert ? fold : toolsMenu.querySelector('summary')).focus({
       preventScroll: true,
     });
   });
-  for (const b of document.querySelectorAll('[data-hold]')) {
-    const code = b.dataset.hold;
-    b.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      b.setPointerCapture(e.pointerId);
-      actionKey(code);
-    });
-    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
-      b.addEventListener(event, () => {
-        if (keys.delete(code)) refresh();
-      });
-  }
+  for (const button of document.querySelectorAll('[data-hold]')) bindHold(button, button.dataset.hold);
   for (const type of ['keydown', 'keyup'])
     boostControl.addEventListener(type, (e) => {
       if (e.code !== 'Space' && e.code !== 'Enter') return;
@@ -208,9 +309,15 @@ function bindControls() {
   boostControl.addEventListener('blur', () => {
     if (keys.delete('ShiftLeft')) refresh();
   });
-  let lockCandidate = null;
-  const canLock = () => matchMedia('(pointer: fine)').matches && flightState.playing
-    && !inspecting && !uiState.photo && !uiState.wheel && !guide.open && !nav.open && !perfMode;
+  let lockCandidate = null, cameraPointer = null;
+  document.addEventListener('dudu-input-reset', () => {
+    for (const [button, { pointerId, code }] of captured) releaseControl(button, pointerId, code);
+    lockCandidate = null;
+    if (cameraPointer !== null && canvas.hasPointerCapture(cameraPointer)) canvas.releasePointerCapture(cameraPointer);
+    cameraPointer = null;
+  });
+  const canLock = () => matchMedia('(pointer: fine)').matches && flightState.playing && flightState.mode !== 'crashed'
+    && !inspecting && !uiState.photo && !uiState.wheel && !toolsMenu.open && !document.querySelector('dialog[open]') && !perfMode;
   const dragHint = () => { $('mouseHint').textContent = '按住鼠标拖动环视'; };
   if (!canvas.requestPointerLock) dragHint();
   document.addEventListener('pointerlockerror', dragHint);
@@ -229,18 +336,19 @@ function bindControls() {
     }
   });
   document.addEventListener('mousemove', e => {
-    if (document.pointerLockElement === canvas && canLock()) orbitBy(e.movementX, e.movementY);
+    if (document.pointerLockElement === canvas && canLock()) orbitBy(e.movementX * lookScale(), e.movementY * lookScale());
   });
   canvas.addEventListener('pointerdown', (e) => {
     lockCandidate = null;
-    if (uiState.photo || e.button !== 0 || document.pointerLockElement) return;
+    if (uiState.photo || e.button !== 0 || document.pointerLockElement || cameraPointer !== null) return;
     if (e.pointerType === 'mouse' && canLock()) lockCandidate = [e.clientX, e.clientY];
     viewState.drag = [e.clientX, e.clientY];
+    cameraPointer = e.pointerId;
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', (e) => {
     if (uiState.photo) return;
-    if (!viewState.drag) return;
+    if (!viewState.drag || cameraPointer !== e.pointerId) return;
     if (lockCandidate && Math.hypot(e.clientX - lockCandidate[0], e.clientY - lockCandidate[1]) > 4)
       lockCandidate = null;
     const [dx, dy] = stageMotion(e.clientX - viewState.drag[0], e.clientY - viewState.drag[1]);
@@ -248,7 +356,7 @@ function bindControls() {
       viewState.inspectAz -= dx * 0.008;
       viewState.inspectEl = clamp(viewState.inspectEl + dy * 0.005, -0.13, 1.22);
     } else {
-      orbitBy(dx, dy);
+      orbitBy(dx * lookScale(), dy * lookScale());
     }
     viewState.drag = [e.clientX, e.clientY];
   });
@@ -259,7 +367,11 @@ function bindControls() {
   });
   canvas.addEventListener('pointercancel', () => { lockCandidate = null; });
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    canvas.addEventListener(event, () => (viewState.drag = null));
+    canvas.addEventListener(event, e => {
+      if (cameraPointer !== e.pointerId) return;
+      cameraPointer = null;
+      viewState.drag = null;
+    });
   canvas.addEventListener(
     'wheel',
     (e) => {
@@ -284,10 +396,18 @@ function bindControls() {
     if (e.target.closest('button')) toolsMenu.open = false;
   });
   document.addEventListener('keydown', (e) => {
+    if (nativeKeyChord(e) || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     if (e.key === 'Escape' && document.pointerLockElement === canvas) document.exitPointerLock();
-    if (e.key === 'Escape' && toolsMenu.open) {
+    if (actionForKey(e.code) !== 'Escape' || nativeFocusKey(e)) return;
+    if (toolsMenu.open) {
       toolsMenu.open = false;
       toolsMenu.querySelector('summary').focus();
+      return;
+    }
+    const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+    if (e.code !== 'Escape' && dialog && !e.defaultPrevented) {
+      e.preventDefault();
+      if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
     }
   });
   $('fp').onclick = firstPerson;
@@ -296,4 +416,4 @@ function bindControls() {
   bindOrientation(release);
 }
 
-export { bindControls };
+export { actionKey, bindControls, manualCam, orbitBy, startFreeFlight };

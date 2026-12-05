@@ -1,4 +1,4 @@
-import { cruise } from '../simulation/tuning.js';
+import { CRUISE as cruise } from '../club/shared/flight.js';
 
 const flightState = {
   mode: 'auto',
@@ -45,4 +45,6 @@ const viewState = {
   inspectDistance: 5.6,
 };
 
-export { flightState, rescueState, viewState };
+const navigationState = { destination: null, arrived: null };
+
+export { flightState, navigationState, rescueState, viewState };

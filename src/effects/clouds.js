@@ -2,6 +2,7 @@ import * as T from 'three';
 import { group, mat, mesh } from '../core/geometry.js';
 import { scene } from '../core/renderer.js';
 import { random } from '../world/terrain.js';
+import { colorsNow, daylight } from '../world/regions.js';
 import { V, clamp, smooth, wrap } from '../core/math.js';
 import { rig } from '../models/aircraft.js';
 import { flightState } from '../state/session.js';
@@ -9,7 +10,6 @@ import { windAt, windWork } from '../world/wind.js';
 import { impact } from '../state/impact.js';
 import { airborne, forward, worldUp } from '../simulation/flight-context.js';
 import { localRight } from '../simulation/flight-context.js';
-import { nearestCoord } from '../world/harbors.js';
 import { beforeP } from '../world/collision.js';
 
 const cloudGeo = new T.IcosahedronGeometry(1, 2),
@@ -23,38 +23,24 @@ cloudGeo.computeVertexNormals();
 // Shared smooth normals across the non-indexed icosphere.
 cloudGeo.setAttribute('normal', cloudGeo.attributes.position.clone());
 
-const cloudSeeds = [
-  [48, 33, 1, 3.4],
-  [75, 42, 15, 3.1],
-  [-55, 44, -76, 4.2],
-  [37, 50, -100, 4.6],
-  [85, 67, -113, 6],
-  [-30, 75, -147, 6.3],
-  [59, 26, -56, 2.8],
-  [-20, 23, -80, 3.1],
-  [-105, 37, -90, 4.8],
-];
-
-const clouds = group(scene),
-  cloudData = [];
-
-for (let i = 0; i < 38; i++) {
-  const [x, y, z, r] = cloudSeeds[i] || [
-    (random() - 0.5) * 500,
-    17 + random() * 72,
-    -52 - random() * 160,
-    2.4 + random() * 4.9,
-  ];
-  for (let j = -3; j <= 3; j++) {
-    const size = r * (0.43 + 0.48 * (1 - Math.abs(j) / 3) + 0.17 * random());
-    cloudData.push([
-      x + j * r * 0.88,
-      y + size * 0.33 + random() * r * 0.45,
-      z + random() * 2,
-      size * (1.25 + random() * 0.4),
-      size * 0.68,
-      size * 0.88,
-    ]);
+// A jittered, staggered grid leaves open sky between formations, including across the wrap.
+const clouds = group(scene), cloudData = [], formations = [];
+const fieldWidth = 500, fieldDepth = 480, cellsPerAxis = 6;
+const lobes = [[-.94,.02,-.15],[-.58,.19,.28],[-.26,.37,-.32],[0,.18,0],
+  [.31,.48,.14],[.59,.14,-.26],[.96,.03,.05]];
+for (let row = 0; row < cellsPerAxis; row++) {
+  for (let col = 0; col < cellsPerAxis; col++) {
+    const x = (col + .45 + .5*(row%2) + (random()-.5)*.27) * fieldWidth/cellsPerAxis;
+    const z = (row + (random()-.5)*.27) * fieldDepth/cellsPerAxis;
+    const y = 30 + random()*53, radius = 4.4 + random()*4.8;
+    const yaw = (random()-.5)*2.2, cs = Math.cos(yaw), sn = Math.sin(yaw);
+    formations.push({x,z,phase:random()*Math.PI*2});
+    for (const [along, lift, across] of lobes) {
+      const length = along * radius * 2.75, breadth = across * radius * 1.72;
+      const size = radius * (1.04-.47*Math.abs(along)+random()*.13);
+      cloudData.push([cs*length-sn*breadth, y+radius*lift, sn*length+cs*breadth,
+        size*(1.05+random()*.41), size*(.63+lift*.39), size*(.92+random()*.18)]);
+    }
   }
 }
 
@@ -71,13 +57,7 @@ const dummy = new T.Object3D();
 const wakeSlots = 20,
   wakeLife = 12;
 
-const driftByCloud = Array.from(
-  {
-    length: 38,
-  },
-  () => V(),
-);
-
+const deckDrift = V();
 const wakes = Array.from(
   {
     length: wakeSlots,
@@ -283,19 +263,20 @@ function updateClouds(anchor, dt) {
     probeFront.copy(forward).applyQuaternion(rig.quaternion);
     emitDebt = Math.min(3, emitDebt + dt * 32);
   }
+  // Transport the field together. Bounded shear adds local variation without converging into wind sinks.
+  if (dt) deckDrift.addScaledVector(windAt(anchor.x, 48, anchor.z, flightState.clock, windWork), dt);
+  let formationX = 0, formationZ = 0;
   for (let i = 0; i < cloudData.length; i++) {
-    const [x, y, z, sx, sy, sz] = cloudData[i],
-      c = cloudCells[i];
-    const drift = driftByCloud[Math.floor(i / 7)];
-    if (dt && i % 7 === 0) {
-      const mid = cloudData[i + 3],
-        wx = nearestCoord(mid[0] + drift.x, anchor.x, 500),
-        wz = nearestCoord(mid[2] + drift.z, anchor.z, 480);
-      drift.addScaledVector(windAt(wx, mid[1], wz, flightState.clock, windWork), dt);
+    const [x, y, z, sx, sy, sz] = cloudData[i], c = cloudCells[i];
+    if (i % lobes.length === 0) {
+      const group = formations[i / lobes.length];
+      const shear = flightState.clock*.017 + group.phase;
+      formationX = anchor.x + wrap(group.x + deckDrift.x + 5*Math.sin(shear) - anchor.x + fieldWidth/2, fieldWidth) - fieldWidth/2;
+      formationZ = anchor.z + wrap(group.z + deckDrift.z + 4*Math.cos(shear) - anchor.z + fieldDepth/2, fieldDepth) - fieldDepth/2;
     }
-    c[0] = anchor.x + wrap(x + drift.x - anchor.x + 250, 500) - 250;
-    c[1] = y + 0.14 * Math.sin(flightState.clock * 0.13 + i * 0.19);
-    c[2] = anchor.z + wrap(z + drift.z - anchor.z + 240, 480) - 240;
+    c[0] = formationX + x;
+    c[1] = y + .14*Math.sin(flightState.clock*.13+i*.19);
+    c[2] = formationZ + z;
     c[3] = sx;
     c[4] = sy;
     c[5] = sz;
@@ -414,6 +395,10 @@ cloudMesh.material = new T.ShaderMaterial({
   side: T.DoubleSide,
   forceSinglePass: true,
   uniforms: {
+    sunDirection: daylight.direction,
+    simple: { value: false },
+    sunColor: { value: colorsNow[3] },
+    airColor: { value: colorsNow[1] },
     startPts: {
       value: wakes.map((w) => w.a),
     },
@@ -423,7 +408,8 @@ cloudMesh.material = new T.ShaderMaterial({
   },
   vertexShader: `attribute vec2 nearestWake;varying vec2 ids;varying vec3 center;varying vec3 radii;varying vec3 surface;
  void main(){mat4 m=modelMatrix*instanceMatrix;center=m[3].xyz;radii=vec3(length(m[0].xyz),length(m[1].xyz),length(m[2].xyz));surface=(m*vec4(position,1.)).xyz;ids=nearestWake;gl_Position=projectionMatrix*viewMatrix*vec4(surface,1.);}`,
-  fragmentShader: `uniform vec4 startPts[20];uniform vec3 endPts[20];varying vec2 ids;varying vec3 center;varying vec3 radii;varying vec3 surface;
+  fragmentShader: `uniform vec3 sunDirection, sunColor, airColor;
+ uniform bool simple;uniform vec4 startPts[20];uniform vec3 endPts[20];varying vec2 ids;varying vec3 center;varying vec3 radii;varying vec3 surface;
  float hash3(vec3 p){p=fract(p*.1031);p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
  float vapor(vec3 v){vec3 k=floor(v),s=fract(v);s=s*s*(3.-2.*s);
  return mix(mix(mix(hash3(k),hash3(k+vec3(1,0,0)),s.x),mix(hash3(k+vec3(0,1,0)),hash3(k+vec3(1,1,0)),s.x),s.y),
@@ -435,28 +421,43 @@ cloudMesh.material = new T.ShaderMaterial({
  float eddy=.48*sin(point.y*1.2+a.w)*sin(point.z*.91+point.x*.31-a.w*.7);
  return (1.-smoothstep(1.9,4.8,length(q)+eddy))*mixing;
  }
+ float cloudLight(vec3 local, float noise) {
+   return clamp(.46 + .49*local.y + .35*dot(local,sunDirection) + .18*(noise-.5), 0., 1.);
+ }
+ float cloudDensity(vec3 local, out float n) {
+   vec3 uv = local*2.35 + vec3(radii.x*1.7,radii.y*.9,radii.z*.73);
+   n = .71*vapor(uv)+.29*vapor(uv*2.43+vec3(.8,1.9,.6));
+   float edge = 1.-dot(local,local);
+   return smoothstep(.09,.80, edge+(n-.54)*1.65);
+ }
  void main(){vec3 eye=(cameraPosition-center)/radii;bool inside=dot(eye,eye)<1.;
  if(gl_FrontFacing==inside)discard;vec3 ray=normalize(surface-cameraPosition),d=ray/radii;
  float aa=dot(d,d),b=dot(d,eye),disc=b*b-aa*(dot(eye,eye)-1.);if(disc<=0.)discard;
  float root=sqrt(disc),enter=max(0.,(-b-root)/aa),leave=(-b+root)/aa,span=leave-enter;
  float mass=0.,light=0.;
- if(ids.x<0. && enter>68.){
+ if(simple || (ids.x<0. && enter>68.)){
    vec3 p=cameraPosition+ray*(enter+.50*span);vec3 local=(p-center)/radii;
-   float n=vapor((p-center)*.72+center*.13);
-   mass=3.4*smoothstep(-.03,.56,1.-dot(local,local)+(n-.54)*.64);
-   light=mass*clamp(.54+.33*local.y+.16*local.z+.24*(n-.5),0.,1.);
+   float n;
+   mass=3.4*cloudDensity(local,n);
+   light=mass*cloudLight(local,n);
  }else for(int i=0;i<4;i++){
  vec3 p=cameraPosition+ray*(enter+span*(float(i)+.5)*.25),local=(p-center)/radii;
- float n=vapor((p-center)*.72+center*.13);
- float density=smoothstep(-.04,.48,1.-dot(local,local)+(n-.54)*.68);
+ float n;
+ float density=cloudDensity(local,n);
  density*=1.-max(hollow(p,int(ids.x)),hollow(p,int(ids.y)));
- mass+=density;light+=density*clamp(.54+.33*local.y+.16*local.z+.24*(n-.5),0.,1.);
+ mass+=density;light+=density*cloudLight(local,n);
  }
- float alpha=(1.-exp(-mass*span*.145))*smoothstep(.16,1.35,leave);
- if(alpha<.012)discard;
- vec3 col=mix(vec3(.48,.61,.62),vec3(1.,.96,.82),clamp(light/max(.001,mass),0.,1.));
- col=mix(col,vec3(.62,.76,.75),smoothstep(75.,320.,enter)*.64);
+ float alpha=(1.-exp(-mass*span*.107))*smoothstep(.16,1.35,leave);
+ alpha *= 1.-smoothstep(173.,218.,max(abs(center.x-cameraPosition.x),abs(center.z-cameraPosition.z)));
+ if(alpha<.008)discard;
+ vec3 base = mix(vec3(.19,.28,.42), airColor * .52, .32);
+ vec3 crown = mix(vec3(1.15,1.23,1.34), sunColor*1.55, .68);
+ vec3 col = mix(base, crown, clamp(light/max(.001,mass),0.,1.));
+ float forwardLight=pow(max(dot(ray,sunDirection),0.),6.);
+ col += sunColor*forwardLight*.74*exp(-mass*span*.07);
+ col = mix(col,airColor,smoothstep(85.,340.,enter)*.42);
  gl_FragColor=vec4(col,alpha);
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,
 });
@@ -483,4 +484,17 @@ function cloudDepth(p) {
   return density * (1 - clear);
 }
 
-export { cloudDepth, updateClouds };
+let cloudGraphics = 'full';
+
+function setCloudGraphics(mode) {
+  const previous = cloudGraphics;
+  if (mode !== previous) {
+    cloudGraphics = mode;
+    clouds.visible = mode !== 'off';
+    cloudWisps.visible = mode === 'full';
+    cloudMesh.material.uniforms.simple.value = mode === 'light';
+  }
+  return previous;
+}
+
+export { cloudDepth, setCloudGraphics, updateClouds };

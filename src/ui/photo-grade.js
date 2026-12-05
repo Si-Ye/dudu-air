@@ -89,6 +89,11 @@ function capturePhotoFrame() {
   if (!frame || frame.image.width !== width || frame.image.height !== height) {
     releasePhotoFrame();
     frame = uniforms.sourceFrame.value = new T.FramebufferTexture(width, height);
+    // An opaque drawing buffer has no alpha channel to copy into an RGBA texture.
+    if (!renderer.getContext().getContextAttributes().alpha) {
+      frame.format = T.RGBFormat;
+      frame.internalFormat = 'RGB8';
+    }
   }
   renderer.copyFramebufferToTexture(frame);
 }

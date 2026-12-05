@@ -48,9 +48,3 @@ body.simLandscape :is(#guide, #navDialog) {
     vertical-align: baseline;
   }
 }
-@media (min-height: 540px) {
-  body:not(.simLandscape) .chartField {
-    aspect-ratio: 1.5;
-    min-height: 0;
-  }
-}

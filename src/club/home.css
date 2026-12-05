@@ -1,0 +1,62 @@
+#flightHeader #clubEntry{border:0;background:transparent;color:inherit;padding:0;white-space:nowrap;font:inherit;cursor:pointer}
+.clubPrefs{box-sizing:border-box;background:var(--theme-surface);color:var(--theme-text);max-height:86dvh;overflow:auto;width:min(370px,92vw);padding:20px;border:1px solid var(--theme-border);border-radius:16px;box-shadow:0 12px 46px #061f2990}
+.clubPrefs::backdrop{background:#0a202c70}
+.clubPrefs form{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+.clubPrefs h2{margin:0;font-size:1.25rem}.clubPrefs button{color:inherit;border:1px solid var(--theme-border);background:var(--theme-surface);border-radius:9px;min-height:36px;padding:5px 12px;cursor:pointer}
+.clubPrefs label{display:grid;grid-template-columns:7em 1fr 3em;gap:8px;align-items:center;min-height:32px;font-size:0.875rem}
+.clubPrefs input{min-width:0;accent-color:var(--theme-primary)}.clubPrefs output{font-variant-numeric:tabular-nums}
+#toolsMenu[open] .headerBtns{max-height:min(74cqh,calc(100cqh - var(--strip-height) - 12px));overflow-y:auto}
+#stuntWheel .act:focus-visible,#stuntWheel .act.padSelected{outline:3px solid #fce3a8;outline-offset:3px}
+body .commands #soloFlare{right:130px;bottom:4px;width:44px;height:44px;font-size:1.3125rem;color:#ffdb82}#soloFlare[data-spent=true]{opacity:.45}
+body.offPlane #soloFlare,body.paused #soloFlare{display:none}
+@media(max-width:650px){#clubEntry{padding:4px 6px;font-size:0.6875rem}.clubPrefs label{font-size:0.75rem}}
+
+#settingsDevice { margin: 4px 0 0; color: var(--theme-muted); font-size: 0.8125rem; }
+#clubSettings {
+  inset: clamp(60px, 9dvh, 90px) auto auto max(16px, env(safe-area-inset-left));
+  margin: 0;
+  width: min(338px, calc(100vw - 28px));
+  max-height: min(70dvh, calc(100dvh - 70px));
+  padding: 12px 14px;
+  background: var(--theme-surface);
+}
+#clubSettings .settingsHeader { align-items: flex-start; }
+.settingsGroups { display: grid; gap: 7px; }
+#clubSettings::backdrop { background: #0a202c33; }
+.settingsGroups > details { border: 1px solid var(--theme-border); border-radius: 7px; }
+.settingsGroups summary { min-height: 37px; padding: 8px 10px; color: var(--theme-selected); font-weight: 700; cursor: pointer; }
+.settingsSection { padding: 0 10px 7px; }
+#clubSettings label { grid-template-columns: minmax(7em, max-content) minmax(0, 1fr) 3em; min-height: 39px; }
+#clubSettings input[type=checkbox] { justify-self: end; width: 22px; height: 22px; }
+#clubSettings select { color: var(--theme-text); background: var(--theme-subtle); min-height: 36px; border-radius: 5px; }
+#clubSettings #qualityRead { font-size: 0.8125rem; color: var(--theme-muted); margin: 0 0 3px; }
+#clubSettings footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+#settingsStatus { font-size: 0.8125rem; color: var(--theme-muted); }
+.quiet-hud :is(#controlHints, #hint, #clubInputHints) { display: none !important; }
+#flightHeader #clubEntry { min-height: 40px; }
+#flightHeader #clubEntry:focus-visible { outline:none; box-shadow:none; }
+#flightHeader #clubEntry:focus-visible b { text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:.18em; }
+#flightHeader #clubEntry small { color: var(--theme-muted); font-weight: 700; }
+body .metric strong { font-variant-numeric: tabular-nums; }
+body .hudRail .info, body .info { background: #17343ee0; }
+.compassReadout { width: fit-content; margin-inline: auto; padding: 3px 8px; border-radius: 5px; background: #17343edd; }
+.utilityTools #modeBtn .modeGlyph { width: 18px; height: 16px; }
+.utilityTools #modeBtn .modeAction { font-size: 0.625rem; letter-spacing: .04em; }
+@media (pointer: coarse) {
+  #flightHeader #clubEntry::after { content: ''; margin-left: 4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; width: 5px; height: 5px; transform: rotate(45deg); }
+}
+#clubHome :focus-visible, #clubSettings :focus-visible { outline: 3px solid var(--theme-focus); outline-offset: 2px; }
+
+@media (max-width: 680px) {
+  #clubSettings { top: max(54px, calc(env(safe-area-inset-top) + 48px)); max-height: min(44dvh, calc(100dvh - 60px)); }
+  #clubSettings label { font-size: 0.8125rem; }
+  #clubSettings .settingsHeader { position: sticky; top: -12px; z-index: 1; background: var(--theme-surface); margin-bottom: 7px; }
+}
+@media (orientation: landscape) and (pointer: coarse) {
+  #clubSettings { top: 52px; width: 264px; max-height: calc(100dvh - 62px); }
+}
+@media (max-width: 350px) {
+  #flightHeader #clubEntry::after { display: none; }
+}
+
+#departureStorage { margin: 10px 0 0; line-height: 1.45; font-size: 0.75rem; color: var(--theme-muted); }

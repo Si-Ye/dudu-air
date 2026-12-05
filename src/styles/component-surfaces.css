@@ -1,0 +1,177 @@
+/* Reading surfaces use paper, live instruments use a dark plate. The game owns
+   positioning and hit areas, including when the logical viewport is rotated. */
+body.club-active .hudRail .utilityTools {display:none;}
+body.club-active[data-club-phase=playing] #toolsMenu #clubLobby {display:flex!important;}
+body.club-active .hudRail .viewTools {justify-self:end;gap:0;overflow:hidden;}
+body.club-active .hudRail .viewTools button {width:44px;height:44px;border-radius:3px;}
+body.club-active .hudRail .viewTools button + button {border-inline-start:1px solid var(--theme-border);}
+body.club-active #flightHeader .topActions {margin-left:auto;gap:2px;}
+body.club-active #flightHeader #toolsMenu {padding-inline-start:4px;border-inline-start:1px solid var(--theme-border);}
+#clubScore,#clubFreeBadge {touch-action:none;user-select:none;-webkit-touch-callout:none;}
+#clubScoreboard {
+  position:absolute;z-index:2;inset:var(--stage-safe-top) var(--stage-safe-right) var(--stage-safe-bottom) var(--stage-safe-left);margin:auto;height:max-content;
+  width:min(560px,calc(100% - var(--stage-safe-left) - var(--stage-safe-right) - 24px));
+  max-height:calc(100% - var(--stage-safe-top) - var(--stage-safe-bottom) - 24px);overflow:auto;
+  padding:clamp(10px,2cqmin,20px);box-sizing:border-box;border:1px solid var(--theme-border);
+  border-radius:7px;background:var(--theme-instrument);color:var(--theme-text);
+}
+#clubScoreboard .score-heading {display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--theme-border);padding-bottom:8px;}
+#clubScoreboard h2 {margin:0;font-size:1.375rem;}
+#scoreSummary {color:var(--theme-selected);font-size:1rem;font-variant-numeric:tabular-nums;}
+#scoreRoster .club-table {font-size:0.875rem;}
+#scoreRoster .club-table :is(th,td) {padding:6px 4px;}
+#scoreRoster .club-team-red {color:#ffb0a8;}
+#scoreRoster .club-team-blue {color:#a2d2ff;}
+#scoreRoster .club-badge {color:var(--theme-text);background:var(--theme-subtle);}
+#scoreRoster .club-local-player {background:var(--theme-subtle);}
+#scoreRoster .club-local-player td:first-child {box-shadow:inset 2px 0 var(--theme-selected);padding-inline-start:8px;}
+#scoreRoster td:first-child b {display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;}
+#scoreRoster .club-table {table-layout:fixed;}
+#scoreRoster th:first-child,#scoreRoster td:first-child {width:34%;}
+#scoreRoster th:nth-child(3) {width:27%;}
+#scoreRoster td:nth-child(3),#scoreRoster td:last-child {white-space:normal;overflow-wrap:anywhere;}
+@media(pointer:coarse) {#clubScoreboard {pointer-events:auto;touch-action:pan-y;overscroll-behavior:contain;}}
+#clubSettings .settingsHeader h2 {flex:none;white-space:nowrap;}
+#clubSettings #typePreview {display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 16px;margin:0 0 6px;padding:12px 14px;border-inline-start:3px solid var(--theme-selected);background:var(--theme-subtle);}
+#typePreview strong {font-size:1.25rem;} #typePreview span {color:var(--theme-muted);}
+#clubSettings #typePreferences label:has(select) {grid-template-columns:minmax(2.5em,.65fr) minmax(0,1fr);}
+#typePreferences select {width:100%;}
+@container flight (height < 460px) {
+  #scoreRoster .club-table :is(th,td) {padding-block:2px;}
+}
+:is(#clubPanel, #navDialog, #guide, #clubAbout, .pilotDialog) {
+  border-block-start:3px solid var(--theme-selected);
+}
+:is(#guide, #navDialog, #clubPanel, .pilotDialog) :is(p, dd, td) {
+  overflow-wrap:anywhere;
+}
+:is(#guide, #navDialog, #clubAbout, #clubPanel, .pilotDialog) h2 {
+  text-wrap:balance;
+}
+#clubAbout .aboutName { color:var(--theme-primary); }
+#clubAbout p:not(.aboutName), #clubAbout dt { color:var(--theme-muted); }
+#clubAbout .aboutDetails > div { border-color:var(--ui-line); }
+#clubAbout .aboutLinks a {
+  border-color:var(--theme-border);
+  border-radius:var(--ui-control-radius);
+  color:var(--theme-on-tint);
+  background:var(--theme-tint);
+}
+#clubAbout .aboutDetails dd, #navDialog #regionDistance, .club-table td:last-child,
+#clubPanel #clubRoomCode, #clubPanel .club-result-score, #touchEditor output {
+  font-variant-numeric:tabular-nums;
+}
+#clubSettings .settingsHeader { border-bottom-color:var(--ui-line); }
+#clubSettings .settingsSection h3 { text-wrap:balance; }
+#clubSettings .settingsGroups { scroll-padding-block:var(--ui-gutter); }
+#clubSettings .viewDistance {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px 16px;
+  padding:12px 0;
+  border-bottom:1px solid var(--ui-line);
+}
+#clubSettings .settingsSection .viewDistance label { display:block; min-height:0; padding:0; border:0; }
+#clubSettings .viewDistance output { color:var(--theme-on-tint); font-variant-numeric:tabular-nums; text-align:end; }
+#clubSettings .viewDistance input { justify-self:stretch; width:100%; }
+#clubSettings .viewDistance button { min-height:36px; padding-inline:12px; }
+#clubSettings :is(#sceneChoices,#themeChoices) label:focus-within {
+  outline:2px solid var(--theme-focus);
+  outline-offset:2px;
+}
+#clubSettings :is(#sceneChoices,#themeChoices) label:has(:checked) {
+  box-shadow:inset 0 -3px var(--theme-primary);
+}
+#clubSettings footer, #touchEditor .layoutInspector {
+  border-top:1px solid var(--ui-line);
+}
+#touchEditor .layoutInspector { padding-block-start:6px; }
+#touchEditor .layoutKey[aria-pressed=true] { outline-style:dashed; }
+#modelBar .closetCard {
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-control-radius);
+}
+#modelBar .closetCard[aria-pressed=true] {
+  outline:2px solid var(--theme-primary);
+  outline-offset:-2px;
+}
+#modelBar .closetCollectionHead, #clubPanel .club-panel-head {
+  border-bottom-color:var(--ui-line);
+}
+#clubPanel .club-room-banner {
+  border:0;
+  border-inline-start:4px solid var(--theme-primary);
+  border-radius:var(--ui-control-radius);
+  padding:clamp(12px,2.3vw,22px);
+  background:var(--theme-instrument);
+  color:#f5f8fc;
+}
+#clubPanel .club-room-banner small { color:#d7e4ec; line-height:1.45; }
+#clubPanel .club-room-banner output {
+  color:#ffdfa0;
+  background:transparent;
+  border-inline-start:1px solid #c5dce554;
+  border-radius:0;
+  padding-inline-start:12px;
+  font-family:var(--deck-digits);
+  letter-spacing:.055em;
+}
+#clubPanel .club-table { border-collapse:collapse; width:100%; }
+#clubPanel .club-table th {
+  background:var(--theme-subtle);
+  font-size:.86em;
+  color:var(--theme-muted);
+  text-align:start;
+}
+#clubPanel .club-table :is(td,th) { border-block-end:1px solid var(--ui-line); }
+#clubPanel .club-table tbody tr:focus-within { background:var(--theme-tint); }
+#clubPanel .club-table tbody tr:nth-child(even):not(:focus-within) { background:var(--deck-recess); }
+#clubPanel .club-note, #guide dd { line-height:1.55; }
+#navDialog .navSelection, #challengeRead, #clubHud .club-spectator {
+  border-inline-start:3px solid var(--theme-selected);
+}
+@media (min-width:780px) and (min-height:540px) {
+  body:not(.simPortrait) #navDialog:has(#navMap:not([hidden])) {
+    --stage-dialog-width:1000px;
+    width:min(1000px,calc(var(--stage-width) - 40px));
+    padding:clamp(18px,2.2vw,30px);
+  }
+  #navMap:not([hidden]) {
+    display:grid;
+    grid-template:"chart options" auto "chart actions" minmax(0,1fr) / minmax(0,3fr) minmax(190px,1fr);
+    align-items:start;
+    gap:12px var(--ui-gutter);
+  }
+  #navMap .chartFrame { grid-area:chart; --chart-height:min(53dvh,540px); }
+  #navMap .navSelection { grid-area:options; grid-template-columns:1fr; align-items:stretch; margin:0; padding:14px; }
+  #navMap .navFoot { grid-area:actions; flex-wrap:wrap; margin:0; }
+}
+body.simPortrait #navDialog .chartField { height:auto; }
+#toolsMenu .headerBtns {
+  padding:4px;
+  border-radius:var(--ui-panel-radius);
+  box-shadow:var(--ui-paper-edge);
+}
+#toolsMenu .headerBtns button + button { border-top:1px solid var(--ui-line); }
+#toolsMenu .headerBtns svg { color:var(--theme-on-tint); }
+body .hudRail .info, body #compass, #photoUI .photoSettings {
+  box-shadow:inset 0 1px #ffffff26;
+}
+.stage :is(#challengeTime,#clubClock,.metric strong,#photoStatus) { font-variant-numeric:tabular-nums; }
+#photoUI :is(.photoAngles,.photoFilters) button[aria-pressed=true],
+#stuntWheel .act[aria-pressed=true] { box-shadow:inset 0 -2px currentColor; }
+:is(#touchEditor,#clubPanel,#guide,#navDialog,#clubAbout,#modelBar,#clubSettings,.pilotDialog,.stage) :focus-visible {
+  outline:2px solid var(--theme-focus);
+  outline-offset:2px;
+}
+@media (forced-colors:active) {
+  :is(.departures,.settingsTabs,:is(#sceneChoices,#themeChoices),.closetCard,.layoutInspector) :focus-visible { outline:2px solid Highlight; }
+  #touchEditor .layoutKey[aria-pressed=true], #modelBar .closetCard[aria-pressed=true] { border:2px solid Highlight; }
+}
+@media (pointer:coarse) {
+  #flightHeader #clubEntry { min-width:44px; min-height:44px; }
+  #touchEditor .layoutNudge button,
+  #touchEditor header :is(button,select):not(.layoutKey) { min-width:44px; min-height:44px; }
+  #touchEditor .layoutInspector label { white-space:nowrap; }
+}

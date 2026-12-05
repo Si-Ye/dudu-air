@@ -1,0 +1,204 @@
+.pilotDialog {
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 1px solid var(--theme-border);
+  border-radius: 14px;
+  color: var(--theme-text);
+  background: var(--theme-surface);
+  box-shadow: 0 16px 60px #17383d66;
+}
+.pilotDialog::backdrop { background: #152d38a0; }
+.pilotDialog h2 { margin: 0 0 16px; font-size: 1.55rem; }
+.pilotDialog label { display: block; margin-bottom: 4px; }
+.pilotDialog input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--theme-border);
+  border-radius: 7px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  font: inherit;
+}
+.pilotDialog p { margin: 8px 0 0; font-size: 0.85rem; }
+.pilotDialog output { color: #922e28; font-size: 0.85rem; }
+.pilotDialogActions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; margin-top: 14px; }
+.pilotDialog button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--theme-border);
+  border-radius: 7px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  cursor: pointer;
+}
+.pilotDialog button[type="submit"] { background: var(--theme-primary); color: var(--theme-on-primary); }
+#pilotStorageNotice {
+  position: fixed;
+  z-index: 90;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  font-size: 0.86rem;
+}
+body #modelBar[data-wardrobe] {
+  --edge: clamp(8px, 1.15cqw, 18px);
+  --cream: var(--theme-text);
+  --line: var(--theme-border);
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 11;
+  inset: calc(var(--wardrobe-top, 56px) + var(--edge)) max(var(--edge), var(--stage-safe-right)) max(var(--edge), var(--stage-safe-bottom)) max(var(--edge), var(--stage-safe-left));
+  transform: none;
+  width: auto; max-width: none; max-height: none;
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.25fr);
+  align-items: stretch; justify-content: stretch;
+  gap: var(--edge);
+  padding: 0; border: 0; border-radius: 0; box-shadow: none;
+  white-space: normal; color: var(--cream); background: transparent;
+  pointer-events: none;
+}
+body #modelBar[data-wardrobe][hidden], #modelBar[data-wardrobe] [hidden] { display: none !important; }
+#modelBar[data-wardrobe] :is(button,select) {
+  box-sizing: border-box; min-width: 0; min-height: 40px; padding: 6px 11px;
+  font: inherit; font-weight: 500; color: var(--theme-text); background: var(--theme-surface);
+  border: 1px solid var(--theme-border); border-radius: 7px; cursor: pointer;
+}
+#modelBar[data-wardrobe] button:disabled { cursor: default; opacity: .58; }
+#modelBar[data-wardrobe] :is(button,select):focus-visible {
+  outline: 3px solid var(--theme-focus); outline-offset: -4px;
+}
+#modelBar .closetFitting, #modelBar .closetLibrary {
+  position: relative; display: grid; min-width: 0; min-height: 0;
+  border: 1px solid var(--theme-border); border-radius: 12px;
+}
+#modelBar .closetFitting {
+  grid-template-rows: auto minmax(0,1fr) auto auto auto;
+  background: transparent;
+}
+#modelBar .closetFitting > :not(#closetStage), #modelBar .closetLibrary { pointer-events: auto; }
+#modelBar .closetIdentity, #modelBar .closetCommit, #modelBar .closetHead, #modelBar .closetUtility {
+  display: flex; align-items: center; gap: 9px;
+}
+#modelBar .closetIdentity, #modelBar .closetCommit { justify-content: space-between; padding: 10px 14px; background: var(--theme-surface); }
+#modelBar .closetIdentity { border-radius: 11px 11px 0 0; }
+#modelBar .closetCommit { border-top: 1px solid var(--line); border-radius: 0 0 11px 11px; }
+#modelBar .closetIdentity > div, #modelBar .closetCommit > div { display: grid; gap: 2px; min-width: 0; }
+#modelBar .closetIdentity small, #modelBar .closetCommit small, #modelBar #closetCount {
+  color: var(--theme-muted); font-size: 0.75rem; font-weight: 500;
+}
+#modelBar #closetName, #modelBar #closetLook {
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--cream); font-size: calc(clamp(16px,1.55cqw,24px) * var(--ui-text-scale,1)); line-height: 1.3;
+}
+#modelBar #closetStage { position: relative; min-width: 0; min-height: 0; pointer-events: none; }
+#modelBar .closetView {
+  display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px;
+  padding: 6px 5px; background: var(--theme-subtle);
+}
+#modelBar .closetView button { min-width: 39px; padding-inline: 6px; font-size: 1.125rem; }
+#modelBar .closetView :is(button,select), #modelBar #renamePilot, #modelBar .closetUtility button, #modelBar #backModel {
+  color: var(--cream); background: var(--theme-surface); border-color: var(--line);
+}
+#modelBar #saveWardrobe { flex: none; background: var(--theme-primary); color: var(--theme-on-primary); border-color: var(--theme-primary); font-weight: 700; }
+#modelBar #saveWardrobe:focus-visible { outline-color: var(--theme-on-primary); }
+#modelBar #closetStatus:not(:empty) {
+  position: absolute; left: 8px; right: 8px; bottom: 108px; padding: 6px 10px;
+  text-align: center; color: var(--theme-on-selected); background: var(--theme-selected); border-radius: 6px;
+  pointer-events: none;
+}
+#modelBar .closetLibrary {
+  grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;
+  background: var(--theme-surface);
+}
+#modelBar .closetHead, #modelBar .closetUtility { padding: 8px 12px; }
+#modelBar .closetHead { border-bottom: 1px solid var(--line); justify-content: space-between; }
+#modelBar .closetModes { display: flex; gap: 3px; }
+#modelBar .closetModes button { background: transparent; color: var(--cream); border-color: transparent; }
+#modelBar .closetModes button[aria-pressed="true"] { color: var(--theme-on-selected); background: var(--theme-selected); }
+#modelBar .closetModes button[aria-pressed="true"]:focus-visible { outline-color: var(--theme-on-selected); }
+#modelBar .closetShelf { display: grid; grid-template-columns: minmax(0,1fr) clamp(64px,6.8cqw,98px); min-height: 0; }
+#modelBar[data-mode="plane"] .closetShelf { grid-template-columns: minmax(0,1fr); }
+#modelBar .closetCollection { display: grid; grid-template-rows: auto minmax(0,1fr); min-width: 0; min-height: 0; }
+#modelBar .closetCollectionHead { display: flex; align-items: baseline; gap: 8px; padding: 12px 14px 7px; }
+#modelBar .closetCollectionHead h2 { margin: 0; color: var(--cream); font-size: 1.125rem; line-height: 1.25; }
+#modelBar #closetLivery { margin-inline-start: auto; }
+#modelBar #liverySelect { min-height: 34px; }
+#modelBar #closetCards {
+  display: grid; container-type: size; grid-template-columns: repeat(3,minmax(0,1fr)); grid-auto-rows: max-content;
+  align-content: start; gap: 8px; padding: 2px 10px 12px 12px; min-height: 0;
+  overflow: auto; overscroll-behavior: contain; scrollbar-color: var(--theme-selected) var(--theme-subtle);
+}
+#modelBar[data-wardrobe] .closetCard {
+  display: grid; position: relative; min-width: 0; padding: 0;
+  overflow: hidden; text-align: start; color: var(--cream); background: var(--theme-art);
+  border: 2px solid var(--theme-border); border-radius: 8px; align-content: start;
+}
+#modelBar .closetCard:hover { border-color: var(--theme-selected); }
+#modelBar .closetCard[aria-pressed="true"] { border-color: var(--theme-selected); }
+#modelBar .closetThumb {
+  display: block; width: min(100%, max(94px, calc((100cqh - 87px) / 2))); justify-self: center; aspect-ratio: 1; background-color: var(--theme-art);
+  background-image: var(--closet-catalog-art); background-size: 900% 900%; background-repeat: no-repeat;
+}
+#modelBar .closetCard strong { display: block; padding: 7px 8px; font-size: 0.875rem; line-height: 1.35; background: var(--theme-surface); }
+#modelBar .closetCard[aria-pressed="true"] strong { background: var(--theme-tint); color: var(--theme-on-tint); }
+#modelBar .closetMark {
+  position: absolute; top: 5px; left: 5px; padding: 2px 5px; border-radius: 4px;
+  font-size: 0.6875rem; line-height: 1.4; color: var(--theme-on-selected); background: var(--theme-selected);
+}
+#modelBar #closetCategories { min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: stretch;
+  gap: 5px; padding: 10px 6px; background: var(--theme-subtle); border-left: 1px solid var(--theme-border); scrollbar-width: thin; }
+#modelBar #closetCategories button { flex: none; background: transparent; color: var(--theme-muted); border-color: transparent; text-align: center; }
+#modelBar #closetCategories button:hover { background: var(--theme-tint); }
+#modelBar #closetCategories button[aria-pressed="true"] { color: var(--theme-on-tint); background: var(--theme-tint); border-color: var(--theme-selected); }
+#modelBar .closetUtility { border-top: 1px solid var(--line); gap: 6px; }
+#modelBar #resetPilot { margin-inline-start: auto; color: var(--theme-muted); background: transparent; border-color: transparent; }
+@container flight (max-height: 480px) and (min-aspect-ratio: 6/5) {
+  body #modelBar[data-wardrobe] { --edge: 5px; grid-template-columns: minmax(0,.79fr) minmax(0,1.25fr); }
+  #modelBar .closetIdentity, #modelBar .closetCommit, #modelBar .closetHead, #modelBar .closetUtility { padding: 3px 6px; }
+  #modelBar .closetIdentity small, #modelBar .closetCommit small { display: none; }
+  #modelBar .closetView { padding: 2px; }
+  #modelBar .closetCollectionHead { padding: 4px 8px; }
+  #modelBar #closetCards { padding: 2px 6px 6px; gap: 5px; }
+  #modelBar #closetCategories { gap: 2px; padding: 4px; }
+}
+@container flight (max-aspect-ratio: 1/1) {
+  body #modelBar[data-wardrobe] { --edge: 6px; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,.40fr) minmax(0,.60fr); }
+  #modelBar .closetFitting { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) auto; }
+  #modelBar #closetStage { grid-column: 1; grid-row: 1 / -1; }
+  #modelBar .closetIdentity,#modelBar .closetView,#modelBar .closetCommit { grid-column: 2; padding: 6px; }
+  #modelBar .closetIdentity { border-radius: 0 11px 0 0; grid-row: 1; }
+  #modelBar .closetView { grid-row: 2; align-content: center; background: var(--theme-subtle); }
+  #modelBar .closetView select { width: 100%; }
+  #modelBar .closetView button { flex: 1 0 19%; min-width: 27px; }
+  #modelBar .closetCommit { grid-row: 3; flex-wrap: wrap; gap: 4px; border-radius: 0 0 11px 0; }
+  #modelBar .closetCommit small { display: none; }
+  #modelBar #closetLook { white-space: normal; font-size: 0.875rem; }
+  #modelBar #closetStatus:not(:empty) { left: 4px; right: 50%; bottom: 4px; }
+  #modelBar .closetShelf { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+  #modelBar[data-mode="plane"] .closetShelf { grid-template-rows: minmax(0,1fr); }
+  #modelBar #closetCategories { grid-row: 1; flex-direction: row; padding: 3px 6px; gap: 2px; border: 0; border-bottom: 1px solid var(--theme-border); scrollbar-width: thin; }
+  #modelBar .closetCollectionHead { padding: 5px 8px; }
+  #modelBar .closetCollectionHead h2 { font-size: 0.9375rem; }
+  #modelBar #closetCards { padding: 2px 6px 6px; gap: 5px; }
+  #modelBar .closetCard strong { padding: 5px; font-size: 0.75rem; }
+  #modelBar .closetHead,#modelBar .closetUtility { padding: 4px 6px; }
+  #modelBar .closetUtility button, #modelBar .closetModes button, #modelBar #backModel { padding-inline: 7px; }
+}
+
+@container flight (max-aspect-ratio: 1/1) and (max-height: 640px) {
+  body #modelBar[data-wardrobe] { grid-template-rows: 214px minmax(0,1fr); }
+  #modelBar .closetIdentity small { display: none; }
+  #modelBar .closetView, #modelBar .closetCommit { padding: 3px; }
+}

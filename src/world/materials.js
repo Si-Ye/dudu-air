@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { mat } from '../core/geometry.js';
+import { cloudDeck, skyUniforms } from './daylight-sky.js';
 import atlasUrl from '../../assets/environment/environment-albedo.webp';
 
 const atlasReady = { value: 0 };
@@ -31,7 +32,10 @@ vec3 surfaceColor(vec2 uv, int tile) {
   vec2 pixels = 128. * cell + 16.5 + 95. * abs(mirrorPhase);
   vec2 sampleUV = vec2(pixels.x, 512. - pixels.y) / 512.;
   vec2 gradient = vec2(95., -95.) / 512. * mix(vec2(-1.), vec2(1.), step(0., mirrorPhase));
-  return textureGrad(environmentAtlas, sampleUV, dFdx(uv) * gradient, dFdy(uv) * gradient).rgb;
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  float footprint = 95.*max(length(dx),length(dy));
+  vec3 sampleColor = textureGrad(environmentAtlas, sampleUV, dx*gradient, dy*gradient).rgb;
+  return mix(sampleColor,environmentMean[tile],smoothstep(8.,24.,footprint));
 }
 vec3 surfaceDetail(vec2 uv, int tile) {
   return surfaceColor(uv, tile) / environmentMean[tile];
@@ -87,6 +91,23 @@ void paintTerrain(inout vec3 color) {
 function bindAtlas(shader) {
   shader.uniforms.environmentAtlas = { value: environmentAtlas };
   shader.uniforms.environmentReady = atlasReady;
+  for (const key of ['weather','skyTime','highClouds','sunDirection']) shader.uniforms[key] = skyUniforms[key];
+  shader.vertexShader = 'varying vec3 sunSamplePosition;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+    #include <project_vertex>
+    vec4 cloudPoint = vec4(transformed,1.);
+    #ifdef USE_INSTANCING
+      cloudPoint = instanceMatrix * cloudPoint;
+    #endif
+    sunSamplePosition = (modelMatrix * cloudPoint).xyz;
+  `);
+  shader.fragmentShader = cloudDeck + '\nuniform vec3 sunDirection; varying vec3 sunSamplePosition;\n' +
+    shader.fragmentShader.replace('#include <lights_fragment_end>', `
+      #include <lights_fragment_end>
+      if (highClouds>.5) {
+        vec2 projected = sunSamplePosition.xz + sunDirection.xz*((265.-sunSamplePosition.y)/max(.16,sunDirection.y));
+        reflectedLight.directDiffuse *= 1.-.26*highVapor(projected);
+      }
+    `);
 }
 
 function terrainMaterial(biome) {
@@ -131,6 +152,13 @@ landmarkMaterial.onBeforeCompile = shader => {
       ${atlasShader}
       flat varying vec3 propPaint;
       varying vec2 propUV;
+    `)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      if (propPaint.x == 8.) roughnessFactor = .36;
+      else if (propPaint.x == 7.) roughnessFactor = .55;
+    `)
+    .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      if (propPaint.x == 8.) metalnessFactor = .46;
     `)
     .replace('#include <color_fragment>', `#include <color_fragment>
       if (propPaint.x >= 0. && environmentReady > .5) {

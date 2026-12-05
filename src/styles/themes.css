@@ -1,0 +1,138 @@
+:root, .themePreview[data-theme="air"] {
+  color-scheme: light;
+  --theme-surface: #f7fafc;
+  --theme-subtle: #e8f0f4;
+  --theme-border: #aabdc9;
+  --theme-text: #203746;
+  --theme-muted: #4b6373;
+  --theme-primary: #ae402c;
+  --theme-on-primary: #ffffff;
+  --theme-selected: #234b65;
+  --theme-on-selected: #ffffff;
+  --theme-tint: #d6e7ef;
+  --theme-on-tint: #234b65;
+  --theme-stage: #abc5d3;
+  --theme-art: #c4d8e3;
+  --theme-focus: #9a3421;
+  --theme-instrument: #1e394bef;
+}
+
+:root[data-theme="night"], .themePreview[data-theme="night"] {
+  color-scheme: dark;
+  --theme-surface: #182635;
+  --theme-subtle: #213447;
+  --theme-border: #51687a;
+  --theme-text: #f1f5f8;
+  --theme-muted: #b5c6d4;
+  --theme-primary: #87dfc4;
+  --theme-on-primary: #11362f;
+  --theme-selected: #a7c8f0;
+  --theme-on-selected: #132e47;
+  --theme-tint: #2d455a;
+  --theme-on-tint: #c2ddf7;
+  --theme-stage: #243849;
+  --theme-art: #32495b;
+  --theme-focus: #a3f2d9;
+  --theme-instrument: #142330ef;
+}
+
+:root[data-theme="berry"], .themePreview[data-theme="berry"] {
+  color-scheme: light;
+  --theme-surface: #fff9f4;
+  --theme-subtle: #f5eae3;
+  --theme-border: #cdb9b5;
+  --theme-text: #402f3d;
+  --theme-muted: #705766;
+  --theme-primary: #843e60;
+  --theme-on-primary: #ffffff;
+  --theme-selected: #624455;
+  --theme-on-selected: #fffbfc;
+  --theme-tint: #f1dfe7;
+  --theme-on-tint: #69364e;
+  --theme-stage: #d9bfb5;
+  --theme-art: #e8d3cb;
+  --theme-focus: #74314e;
+  --theme-instrument: #493341ef;
+}
+
+:root{
+  --ui-line: color-mix(in srgb, var(--theme-border) 66%, var(--theme-surface));
+  --ui-paper-edge: 0 12px 42px #0b192a38;
+  --ui-gutter: clamp(12px, 2vw, 28px);
+  --ui-panel-radius: 10px;
+  --ui-control-radius: 5px;
+  --deck-recess:color-mix(in srgb,var(--theme-surface) 71%,var(--theme-subtle)); --deck-warning:#ffbc61; --deck-danger:#ff897c;
+  --deck-font:"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif; --deck-digits:"Cascadia Mono",Consolas,monospace;
+}
+/* Surfaces and foregrounds follow the pilot’s selected instrument palette. */
+#flightHeader {
+  background: var(--theme-surface);
+  border-color: var(--theme-border);
+  color: var(--theme-text);
+  box-shadow: none;
+}
+#flightHeader .brand b { color: var(--theme-text); }
+#flightHeader :is(.brand small, .live) { color: var(--theme-muted); }
+#flightHeader :is(.mark, .brand b i) { color: var(--theme-primary); }
+#flightHeader :is(.topActions button, #toolsMenu > summary), body #foldHeader {
+  color: var(--theme-text);
+  background: var(--theme-subtle);
+  border-color: var(--theme-border);
+}
+#flightHeader #audio[aria-pressed="true"] { color: var(--theme-on-tint); background: var(--theme-tint); }
+#flightHeader #toolsMenu[open] > summary { color: var(--theme-on-selected); background: var(--theme-selected); }
+#toolsMenu .headerBtns { background: var(--theme-surface); border-color: var(--theme-border); }
+#toolsMenu .headerBtns :is(button, a) { background: var(--theme-subtle); color: var(--theme-text); }
+#toolsMenu .headerBtns :is(button, a):hover { background: var(--theme-tint); color: var(--theme-on-tint); }
+
+.clubPrefs, .pilotDialog, .club-panel, #modelBar[data-wardrobe], #guide, #navDialog {
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+#clubSettings label:has(select) { grid-template-columns: max-content minmax(0, 1fr); }
+#clubSettings select { min-width: 0; width: 100%; border: 1px solid var(--theme-border); padding-inline: 6px; }
+#clubSettings .settingsGroups summary { background: var(--theme-subtle); color: var(--theme-on-tint); border-color: transparent; }
+#clubSettings .settingsGroups details[open] > summary { background: var(--theme-tint); }
+#clubSettings footer { background: var(--theme-surface); color: var(--theme-text); border-top: 1px solid var(--theme-border); box-shadow: none; }
+#clubSettings input { accent-color: var(--theme-selected); }
+.clubPrefs button:hover:not(:disabled), .pilotDialog button:hover:not(:disabled) { border-color: var(--theme-selected); }
+#clubHome { --theme-primary:#ae402c; --theme-focus:#9a3421; }
+:root[data-theme="night"] #clubHome { --theme-primary:#87dfc4; --theme-focus:#a3f2d9; }
+:root[data-theme="berry"] #clubHome { --theme-primary:#843e60; --theme-focus:#74314e; }
+#modelBar :is(#closetCount, #closetPreviewLabel) { font-weight: 400; }
+
+#guide, #navDialog { color: var(--theme-text); background: var(--theme-surface); border-color: var(--theme-border); }
+#guide dt, #navDialog :is(p, #regionDistance, #routeRead) { color: var(--theme-muted); }
+#guide :is(dt, dd), #navDialog .navSelection { border-color: var(--theme-border); }
+#navDialog :is(.navSelection, .chartKey) { background: var(--theme-subtle); color: var(--theme-text); }
+#navDialog #regionChoices { color: var(--theme-text); background: var(--theme-subtle); }
+#guide form button, #navDialog :is(form button, #clearRoute, #navBack, #navChallenge, #challengeChoices button) {
+  background: var(--theme-subtle); color: var(--theme-text); border-color: var(--theme-border);
+}
+#navDialog #setRoute { background: var(--theme-primary); color: var(--theme-on-primary); border-color: var(--theme-primary); }
+.stage, #clubHud { --hud-surface: var(--theme-instrument); --club-ui: var(--theme-instrument); }
+body .hudRail .info, body .compassReadout, .hudRail :is(.utilityTools, .viewTools) button { background: var(--theme-instrument); }
+body:not(.inspecting):not(.testing):not(.photoMode) .flightHint { background: var(--theme-instrument); }
+body .hudRail :is(.utilityTools, .viewTools) button[aria-pressed="true"] { background: var(--theme-selected); color: var(--theme-on-selected); }
+#stuntWheel .act, #stuntWheel #wheelClose { background: var(--theme-instrument); color: #f6f8fa; }
+#stuntWheel .act[aria-pressed="true"] { background: var(--theme-primary); color: var(--theme-on-primary); }
+body #stuntWheel { background: radial-gradient(circle, var(--theme-instrument) 0 38%, var(--theme-border) 39% 40%, var(--theme-instrument) 41% 70%, transparent 71%); }
+#photoUI {
+  --photo-panel: var(--theme-surface);
+  --photo-cream: var(--theme-text);
+  --photo-border: var(--theme-border);
+  --photo-amber: var(--theme-selected);
+}
+#photoUI .photoHelp, #photoUI #photoAngleName, #photoUI #photoAngleList, #photoUI .photoSettings button,
+#photoUI .photoActions button { background: var(--theme-subtle); color: var(--theme-text); border-color: var(--theme-border); }
+#photoUI .photoSettings button:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--theme-selected); color: var(--theme-on-selected); }
+#photoUI #photoAngleName::placeholder { color: var(--theme-muted); }
+#photoUI .photoActions #photoShutter { background: var(--theme-surface); box-shadow: 0 0 0 1px var(--theme-border); }
+#photoUI #photoShutter i { background: var(--theme-primary); border-color: var(--theme-primary); }
+#photoUI #photoBack { color: var(--theme-text); }
+#crashRestart .restartFace { background: var(--theme-primary); color: var(--theme-on-primary); border-color: var(--theme-border); }
+:root[data-theme="night"] .club-panel .club-team-red { color: #ffb7a6; }
+:root[data-theme="night"] .club-panel .club-team-blue { color: #a8d5ff; }
+:root[data-theme="night"] .pilotDialog output { color: #ffb7a6; }
+:is(#guide, #navDialog, #clubHome, #clubSettings, #modelBar[data-wardrobe], #flightHeader, #photoUI, .pilotDialog, .club-panel) :focus-visible {
+  outline: 3px solid var(--theme-focus);
+}

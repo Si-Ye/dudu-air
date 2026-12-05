@@ -38,21 +38,39 @@ body .viewTools #cam i::after { position:static; width:6px; height:6px; }
 .cameraGlyph { transform:translateY(1px); }
 
 .keyStrip { display:none; }
+.keyStrip > div:not([hidden]) { display:contents; }
+body.paused #padHints > span:not(.padPause) { display:none; }
 @media (pointer:fine) {
   body .commands, body.cockpit .commands, body #joystick { display:none; }
   body:not(.inspecting):not(.testing):not(.photoMode) .flightHint {
     display:flex; left:0; right:0; bottom:0; transform:none; gap:14px; padding:7px max(var(--gutter),env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(var(--gutter),env(safe-area-inset-left));
     min-height:38px; color:#e4ece1; background:#13353bf2; border-top:1px solid #708c88;
-    font-size:12px; pointer-events:auto;
+    font-size:0.75rem; pointer-events:auto;
   }
   body .flightHint #phase { flex:none; background:none; color:#ffdc94; padding:0 12px 0 0; border-radius:0; border-right:1px solid #567774; }
   body .flightHint #hint, body.offPlane .keyStrip .airKey { display:none; }
-  .keyStrip { display:flex; align-items:center; flex:1; min-width:0; gap:clamp(8px,1.4vw,24px); white-space:nowrap; overflow-x:auto; scrollbar-width:thin; }
+  .keyStrip {
+    display:flex; align-items:center; flex:1; min-width:0; gap:clamp(8px,1.4vw,24px);
+    white-space:nowrap; overflow-x:auto; scrollbar-width:thin; scrollbar-color:var(--theme-border) transparent;
+  }
+  #controlHints.keyStrip:focus-visible {
+    outline:none;
+    box-shadow:inset 0 -2px #b2d8e3;
+  }
+  @media (forced-colors:active) {
+    #controlHints.keyStrip:focus-visible { border-block-end:2px solid Highlight; }
+  }
+  @supports selector(::-webkit-scrollbar) {
+    .keyStrip { scrollbar-width:auto; scrollbar-color:auto; }
+    .keyStrip::-webkit-scrollbar { height:4px; }
+    .keyStrip::-webkit-scrollbar-track { background:transparent; }
+    .keyStrip::-webkit-scrollbar-thumb { border-radius:4px; background:var(--theme-border); }
+    .keyStrip::-webkit-scrollbar-thumb:hover { background:var(--theme-muted); }
+  }
   .flightHint .keyStrip span { display:inline-flex; align-items:center; gap:5px; padding:0; border:0; background:none; color:inherit; font-weight:500; }
   .keyStrip b { font-weight:inherit; }
-  .keyStrip kbd { padding:1px 4px; color:#f2f3dc; border:1px solid #849e92; border-bottom-width:2px; border-radius:3px; font:600 11px/1.25 var(--digital); }
+  .keyStrip kbd { padding:1px 4px; color:#f2f3dc; border:1px solid #849e92; border-bottom-width:2px; border-radius:3px; font:600 0.6875rem/1.25 var(--digital); }
   .flightHint .mouseHelp { margin-left:auto; color:#bbd6cb; }
-  body.cockpit #dashboard { bottom:49px; }
 }
 @media (pointer:coarse) {
   body:not(.inspecting) .flightHint { left:max(var(--gutter),env(safe-area-inset-left)); transform:none; bottom:max(164px,calc(env(safe-area-inset-bottom) + 146px)); }
@@ -69,11 +87,11 @@ body .viewTools #cam i::after { position:static; width:6px; height:6px; }
 }
 @container flight (max-width:410px) {
   body header .mark { display:none; }
-  body header .brand b { font-size:23px; }
+  body header .brand b { font-size:1.4375rem; }
 }
 @container flight (max-width:345px) {
   body header { padding-inline:5px; gap:2px; }
-  body header .brand b { font-size:20px; }
+  body header .brand b { font-size:1.25rem; }
   body #regionShortcut { padding:0 2px; margin:0; gap:2px; }
   body #regionShortcut::after { display:none; }
 }
@@ -85,14 +103,10 @@ body.simPortrait main {
   transform-origin:0 0; transform:translateY(100dvh) rotate(-90deg);
 }
 body.simPortrait .utilityTools { top:calc(var(--bar) + 64px); right:14px; }
-body.simPortrait.cockpit #dashboard { bottom:218px; }
 body.simPortrait #modelBar { width:calc(100% - 24px); flex-wrap:wrap; justify-content:center; }
 body.simPortrait #modelBar>span { display:none; }
 body.simPortrait #challengeRead { top:calc(var(--bar) + 122px); left:var(--gutter); transform:none; width:max-content; max-width:calc(100% - 48px); }
 body.simPortrait .headerBtns { max-height:calc(100dvw - var(--bar) - 16px); }
-body.simPortrait :is(#navDialog,#guide,#stuntWheel) { position:fixed; inset:50% auto auto 50%; margin:0; transform:translate(-50%,-50%) rotate(-90deg); }
-body.simPortrait :is(#navDialog,#guide) { width:calc(100dvh - 24px); max-width:none; max-height:calc(100dvw - 24px); padding:14px; }
-body.simPortrait #navDialog .navBody { grid-template-columns:1fr; }
 body.simPortrait #guide dl { grid-template-columns:68px 1fr; }
 body.simPortrait #challengeChoices { grid-template-columns:1fr 1fr; }
 
@@ -101,11 +115,10 @@ body #challengeRead, body.simLandscape #challengeRead {
   left:var(--gutter); top:calc(var(--bar) + 78px); transform:none; width:245px;
   padding:7px 45px 7px 9px;
 }
-body #challengeRead p { margin:4px 0 0; font-size:11px; }
+body #challengeRead p { margin:4px 0 0; font-size:0.6875rem; }
 body #challengeRead .challengeActions { position:absolute; inset:0 0 0 auto; align-items:center; }
 body #challengeExit { min-height:44px; width:44px; padding:0; border:0; background:none; display:grid; place-content:center; font-size:0; }
-body #challengeExit::before { content:'×'; color:#d1e1cd; font:22px/1 Arial,sans-serif; }
-body.hasCourse #routeRead { display:none; }
+body #challengeExit::before { content:'×'; color:#d1e1cd; font:1.375rem/1 Arial,sans-serif; }
 @media (pointer:coarse) {
   body.hasCourse .flightHint { display:none; }
 }
@@ -116,7 +129,6 @@ body.hasCourse #routeRead { display:none; }
 @container flight (max-height:345px) and (min-width:510px) {
   body #joystick { width:110px; height:110px; bottom:max(14px,env(safe-area-inset-bottom)); }
   body #joystick #knob { width:49px; height:49px; }
-  body.cockpit #dashboard { width:248px; height:78px; transform:translateX(-50%) scale(.72); }
 }
 @container flight (max-width:510px) {
   body:not(.simLandscape) #challengeRead { left:var(--gutter); top:calc(var(--bar) + 118px); width:min(245px,calc(100% - 32px)); }

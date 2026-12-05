@@ -2,7 +2,10 @@ import { scene } from '../core/renderer.js';
 import * as T from 'three';
 import { geometry, group, mat, mesh } from '../core/geometry.js';
 import { palettes } from './regions.js';
-import { clamp, wrap } from '../core/math.js';
+import { skyShader, skyUniforms } from './daylight-sky.js';
+import { createSea } from './water.js';
+import { clamp } from '../core/math.js';
+import { createIslandSurface, ISLAND_SPECS } from '../club/shared/terrain.js';
 import { terrainMaterial } from './materials.js';
 import { addTrees } from './trees.js';
 
@@ -15,101 +18,40 @@ const sky = mesh(
   new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    uniforms: {
-      zen: {
-        value: new T.Color(0x69b7d7),
-      },
-      low: {
-        value: new T.Color(0xceeaed),
-      },
-      below: {
-        value: new T.Color(0xa8d7d9),
-      },
-    },
-    vertexShader:
-      'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:
-      'uniform vec3 zen,low,below;varying vec3 dir;void main(){float h=normalize(dir).y;vec3 c=mix(low,zen,smoothstep(-.16,.31,h));c=mix(c,below,smoothstep(0.,.42,-h));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}',
+    uniforms: { ...skyUniforms, flightLighting:{value:0} },
+    vertexShader: `
+varying vec3 direction;
+void main() {
+  direction = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+}`,
+    fragmentShader: `
+varying vec3 direction;
+uniform float flightLighting;
+${skyShader}
+void main() {
+  vec3 color = daylightSky(normalize(direction), cameraPosition, flightLighting, 1.);
+  gl_FragColor = vec4(color, 1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
   }),
 );
 
-const sea = mesh(
-  scene,
-  new T.PlaneGeometry(2600, 2600),
-  new T.MeshBasicMaterial({
-    color: 0x80bdc0,
-  }),
-);
+const sea = createSea(scene, sky);
 
-sea.rotation.x = -Math.PI / 2;
-
-let rng = 73561;
+// Preserve the original seed at the first island so trees and rocks stay in place.
+let rng = 2636351409;
 
 function random() {
   rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
   return rng / 4294967296;
 }
 
-const loops = [];
-
-function repeat(m, x, period) {
-  loops.push({
-    m,
-    x,
-    period,
-  });
-  return m;
-}
-
-const waterPos = [],
-  waterIdx = [];
-
-for (let i = 0; i < 1350; i++) {
-  const x = (random() - 0.5) * 520,
-    z = (random() - 0.63) * 450,
-    l = 1 + random() ** 2 * 7.5,
-    w = 0.06 + random() * 0.22,
-    k = waterPos.length / 3;
-  waterPos.push(x - l, 0.03, z, x, 0.03, z - w, x + l, 0.03, z, x - 0.15, 0.03, z + w);
-  waterIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
-}
-
-const surfGeo = geometry(waterPos, waterIdx),
-  surfMat = new T.MeshBasicMaterial({
-    color: 0xc9e2d6,
-    side: T.DoubleSide,
-    transparent: true,
-    opacity: 0.65,
-  });
-
-for (let i = -1; i < 2; i++) {
-  const m = mesh(scene, surfGeo, surfMat);
-  repeat(m, i * 520, 1560);
-}
-
 const landforms = [],
   pi2 = Math.PI * 2;
 const landMaterials = palettes.map((_, biome) => terrainMaterial(biome));
 const distantLandMaterial = mat(0xffffff, { vertexColors: true, side: T.DoubleSide, metalness: 0, roughness: 0.99 });
-
-function noise(x, z, seed) {
-  const a = Math.floor(x),
-    b = Math.floor(z);
-  let u = x - a,
-    v = z - b;
-  u = u * u * (3 - 2 * u);
-  v = v * v * (3 - 2 * v);
-  function hash(i, j) {
-    let h = Math.imul(i + seed, 374761393) + Math.imul(j, 668265263);
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  }
-  return T.MathUtils.lerp(
-    T.MathUtils.lerp(hash(a, b), hash(a + 1, b), u),
-    T.MathUtils.lerp(hash(a, b + 1), hash(a + 1, b + 1), u),
-    v,
-  );
-}
 
 const stoneGeo = new T.IcosahedronGeometry(1, 0),
   stoneMaterial = mat(0xffffff, {
@@ -140,6 +82,7 @@ const buildingPlots = [
   [538.8, -103, 547.2, -97.2], [558.7, -98.9, 565.4, -93.5],
   [546.6, -91.8, 554.6, -86.8],
   [-352.1, 15.0, -347.0, 20.3], [-340.8, 14, -334.8, 23.6],
+  [-711, -383, -618, -322], [-674, -323, -643, -272],
 ];
 
 function clearOfBuildings(x, z, margin = 0) {
@@ -147,53 +90,64 @@ function clearOfBuildings(x, z, margin = 0) {
     x >= left - margin && x <= right + margin && z >= back - margin && z <= front + margin);
 }
 
-const treeSpecies = ['broadleaf', 'palm', 'spruce', 'juniper'];
+const treeSpecies = ['broadleaf', 'palm', 'spruce', 'juniper', 'juniper'];
+const shorelineMaterial = new T.MeshBasicMaterial({
+  vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide,
+  forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+});
+shorelineMaterial.onBeforeCompile = shader => {
+  shader.vertexShader = 'varying vec3 coastPosition;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+    #include <project_vertex>
+    coastPosition = (modelMatrix * vec4(transformed, 1.)).xyz;
+  `);
+  shader.fragmentShader = 'varying vec3 coastPosition;\n' + shader.fragmentShader;
+  shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+    #include <color_fragment>
+    diffuseColor.a *= 1. - smoothstep(68., 155., distance(cameraPosition, coastPosition));
+  `);
+};
+const surfBands = [
+  [0, 0xa5dacf, .66], [.85, 0xe0eee0, .88], [2.2, 0x63b9b4, .53], [5.5, 0x3f9eaa, 0],
+];
+
+const reefBands = [
+  [0, 0x9be4d1, .90], [2.5, 0x8ee4cd, .94], [7.5, 0x62d5bd, .90],
+  [13.5, 0x41afba, .64], [19.2, 0x237c92, 0],
+];
+
+function addShoreline(root, edge, seed, biome) {
+  const bands = biome === 1 ? reefBands : surfBands;
+  const positions = [], indices = [], colors = [];
+  for (const [ring, [distance, hex, alpha]] of bands.entries()) {
+    const color = new T.Color(hex);
+    for (const [index, [x, z]] of edge.entries()) {
+      const wave = .83 + .17 * Math.cos(index * .28 + seed);
+      const scale = 1 + distance * wave / Math.hypot(x, z);
+      positions.push(x * scale, .035, z * scale);
+      colors.push(color.r, color.g, color.b, alpha * wave);
+      if (!ring) continue;
+      const low = (ring - 1) * edge.length;
+      const a = low + index, b = low + (index + 1) % edge.length;
+      indices.push(a, b, b + edge.length, a, b + edge.length, a + edge.length);
+    }
+  }
+  const ribbon = geometry(positions, indices);
+  ribbon.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
+  const shoreline = mesh(root, ribbon, shorelineMaterial);
+  shoreline.name = '浅滩水线';
+}
 
 function makeIsland(x, z, rx, rz, h, biome, seed) {
   const root = group(scene);
   root.position.set(x, 0, z);
-  const cols = 112,
-    rows = 34,
-    ring = cols,
-    positions = [],
-    indices = [],
-    colors = [],
-    surfaceLevels = [],
-    heights = [],
-    edge = [];
+  const { cols, rows, edge, heightAt, samples } = createIslandSurface(rx, rz, h, biome, seed);
+  const positions = [], indices = [], colors = [], surfaceLevels = [];
   const ramp = palettes[biome],
     paint = new T.Color();
-  for (let j = 0; j < cols; j++) {
-    const a = (j * pi2) / cols,
-      f =
-        1 +
-        0.12 * Math.sin(3 * a + seed) +
-        0.08 * Math.cos(5 * a - seed * 0.3) +
-        0.037 * Math.cos(9 * a + seed);
-    edge.push([rx * Math.cos(a) * f, rz * Math.sin(a) * f]);
-  }
   for (let i = 0; i <= rows; i++)
     for (let j = 0; j < cols; j++) {
-      const t = i / rows,
-        xx = t * edge[j][0],
-        zz = t * edge[j][1],
-        u = xx / rx,
-        v = zz / rz;
-      const n = noise(u * 3, v * 3, seed),
-        fine = noise(u * 9, v * 9, seed + 1),
-        fold = 0.25 * Math.sin(u * 4 + seed * 0.6) + 0.14 * Math.cos(3 * v + seed);
-      const ridge = Math.exp(-((v - fold) ** 2) * 7),
-        spur = Math.exp(-((u + 0.22 * Math.sin(5 * v + seed) - 0.19) ** 2) * 14);
-      let relief = 0.24 + 0.44 * ridge + 0.31 * spur + 0.42 * (n - 0.38) + 0.17 * (fine - 0.45);
-      if (biome === 3) {
-        const cut = Math.abs(v - 0.32 * Math.sin(3.5 * u + seed));
-        relief = (0.53 + 0.38 * n + 0.17 * spur) * (0.35 + 0.65 * Math.min(1, cut * 5));
-      }
-      const base = Math.max(0, 1 - t ** 1.85) ** (biome === 2 ? 0.9 : 1.48);
-      let elevation = h * base * relief;
-      if (biome === 3) elevation += 1.8 * Math.sin(elevation * 0.89) * Math.min(1, elevation / 7);
-      const y = 0.055 + Math.max(0, elevation);
-      heights.push(y);
+      const [xx, y, zz, n, fine] = samples[i * cols + j];
+      const u = xx / rx;
       positions.push(xx, y, zz);
       const level = clamp(y / h + (fine - 0.5) * 0.13, 0, 0.999),
         stops = biome === 2 ? [0, 0.04, 0.2, 0.43, 0.65] : [0, 0.065, 0.22, 0.57, 0.9];
@@ -212,6 +166,19 @@ function makeIsland(x, z, rx, rz, h, biome, seed) {
         indices.push(k, next + cols, k + cols, k, next, next + cols);
       }
     }
+  // Close the gap below the beach lip. Both LODs meet the sea on the exact same polyline.
+  const shore = rows * cols, skirt = positions.length / 3, skirtIndices = [];
+  for (const [j,[x,z]] of edge.entries()) {
+    const color = (shore+j)*3, next = (j+1)%cols;
+    positions.push(x,positions[color+1],z, x,-.45,z);
+    for(let i=0;i<2;i++) {
+      colors.push(colors[color],colors[color+1],colors[color+2]);
+      surfaceLevels.push(0);
+    }
+    const a=skirt+2*j, b=skirt+2*next;
+    skirtIndices.push(a,b,a+1,b,b+1,a+1);
+  }
+  indices.push(...skirtIndices);
   const geo = geometry(positions, indices);
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   geo.setAttribute('surfaceLevel', new T.Float32BufferAttribute(surfaceLevels, 1));
@@ -226,8 +193,12 @@ function makeIsland(x, z, rx, rz, h, biome, seed) {
       const k = (i - 2) * cols + j,
         next = (i - 2) * cols + ((j + 4) % cols),
         outer = 2 * cols;
-      coarseIndex.push(k, next + outer, k + outer, k, next, next + outer);
+      if (i === rows) {
+        coarseIndex.push(k,next,next+outer);
+        for (let s=0;s<4;s++) coarseIndex.push(k,shore+(j+s+1)%cols,shore+(j+s)%cols);
+      } else coarseIndex.push(k, next + outer, k + outer, k, next, next + outer);
     }
+  coarseIndex.push(...skirtIndices);
   coarse.setIndex(coarseIndex);
   geo.computeBoundingSphere();
   coarse.boundingSphere = geo.boundingSphere.clone();
@@ -236,28 +207,6 @@ function makeIsland(x, z, rx, rz, h, biome, seed) {
     far: coarse,
     nearMaterial: land.material,
   };
-  function heightAt(px, pz) {
-    const angle = wrap(Math.atan2(pz / rz, px / rx), pi2),
-      j = Math.min(cols - 1, Math.floor((angle * cols) / pi2)),
-      k = (j + 1) % cols,
-      A = edge[j],
-      B = edge[k],
-      det = A[0] * B[1] - B[0] * A[1];
-    const alpha = ((px * B[1] - pz * B[0]) * rows) / det,
-      beta = ((pz * A[0] - px * A[1]) * rows) / det,
-      n = Math.max(0, alpha + beta);
-    if (n > rows) return 0;
-    const i = Math.min(rows - 1, Math.floor(n)),
-      f = n - i,
-      l = i * ring,
-      m = l + ring;
-    if (!i || beta <= (i + 1) * f) {
-      const w = beta / (i + 1);
-      return (1 - f) * heights[l + j] + (f - w) * heights[m + j] + w * heights[m + k];
-    }
-    const w = (beta - (i + 1) * f) / i;
-    return (1 - f - w) * heights[l + j] + w * heights[l + k] + f * heights[m + k];
-  }
   root.userData = {
     x,
     z,
@@ -297,6 +246,7 @@ function makeIsland(x, z, rx, rz, h, biome, seed) {
     }
     if (biome !== 1 || j % 3 === 0) trees.push([xx, y, zz, scale, a + j, j]);
   }
+  addShoreline(root, edge, seed, biome);
   scatterRocks(root, rocks.filter(([xx, , zz]) => clearOfBuildings(x + xx, z + zz)));
   addTrees(root, treeSpecies[biome], trees.filter(([xx, , zz, scale]) =>
     clearOfBuildings(x + xx, z + zz, .44 * scale)));
@@ -304,59 +254,13 @@ function makeIsland(x, z, rx, rz, h, biome, seed) {
   return root;
 }
 
-const coastHill = makeIsland(97, -25, 36, 21, 43, 0, 13),
-  rock = makeIsland(-39, -60, 20, 13, 9, 0, 10);
-
-const tropicalPort = makeIsland(270, -40, 66, 37, 32, 1, 19),
-  fjordPort = makeIsland(554, -123, 74, 38, 75, 2, 27),
-  mesaPort = makeIsland(-324, -15, 82, 40, 55, 3, 39);
-
-for (const spec of [
-  [-67, -179, 95, 54, 53, 0, 8],
-  [87, -171, 72, 53, 65, 0, 14],
-  [22, 164, 63, 36, 34, 0, 17],
-  [352, 68, 71, 31, 38, 1, 31],
-  [340, -129, 65, 34, 43, 1, 28],
-  [233, 63, 22, 17, 10, 1, 20],
-  [385, 9, 20, 12, 11, 1, 91],
-  [511, -248, 102, 61, 110, 2, 62],
-  [648, -220, 90, 66, 144, 2, 47],
-  [654, -58, 68, 33, 79, 2, 53],
-  [-390, 108, 90, 45, 67, 3, 23],
-  [-274, 147, 77, 38, 52, 3, 71],
-  [-457, -77, 78, 51, 75, 3, 43],
-  [101, 347, 74, 40, 57, 0, 51],
-  [391, 327, 89, 46, 65, 1, 67],
-  [-124, -361, 82, 40, 62, 3, 63],
-  [-584, 258, 111, 64, 98, 2, 31],
-])
-  makeIsland(...spec);
-
-// Surface paint is evaluated in world space so the sea can follow the aircraft.
-sea.material = new T.ShaderMaterial({
-  uniforms: {
-    t: {
-      value: 0,
-    },
-    localWater: {
-      value: new T.Color(0x82c3c2),
-    },
-  },
-  vertexShader:
-    'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-  fragmentShader: `
-varying vec3 w;uniform float t;uniform vec3 localWater;
-void main(){float d=length(cameraPosition-w);float swell=.5+.5*sin(.052*w.x+.072*w.z+.34*t);float r=sin(w.z*1.05+.46*sin(w.x*.43+t*.6)+t*.98);float breakup=smoothstep(.32,.84,sin(w.x*.28+sin(w.z*.42))*.5+.5);float line=smoothstep(.96,1.,r)*breakup/(1.+.007*d);
-vec3 c=localWater*(.88+.23*swell);c+=line*.13;c=mix(c,vec3(.59,.76,.73),smoothstep(70.,660.,d)*.85);gl_FragColor=vec4(c,1.);
-#include <colorspace_fragment>
-}`,
-});
+const islands = ISLAND_SPECS.map(spec => makeIsland(...spec));
+const [, rock, tropicalPort, fjordPort, mesaPort] = islands;
 
 export {
   distantLandMaterial,
   fjordPort,
   landforms,
-  loops,
   mesaPort,
   random,
   rock,

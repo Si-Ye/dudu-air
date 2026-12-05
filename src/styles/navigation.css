@@ -17,6 +17,7 @@
 }
 #navDialog {
   width: min(610px, calc(100vw - 24px));
+  container-type: inline-size;
 }
 :is(#guide, #navDialog)::backdrop {
   background: #102e3c80;
@@ -34,19 +35,23 @@
   border: 1px solid #a8bbb0;
   background: #f4f2e3;
   border-radius: 50%;
-  font: 400 23px/1 Arial;
+  font: 400 1.4375rem/1 Arial;
   color: #254e50;
 }
 #guide h2,
 #navDialog h2 {
   margin: 0 0 12px;
-  font-size: 23px;
+  font-size: 1.4375rem;
   letter-spacing: -0.045em;
   line-height: 1.8;
 }
 #guide dl {
   gap: 0;
   margin: 0;
+}
+#guide h3 {
+  margin: 18px 0 6px;
+  font-size: 1rem;
 }
 #guide :is(dt, dd) {
   padding-block: 8px;
@@ -58,32 +63,42 @@
 #guide p {
   margin: 8px 0 0;
 }
-.navBody {
+.chartFrame,
+#challengeRoutes {
   clear: both;
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(150px, 1fr);
-  align-items: stretch;
-  gap: 12px;
 }
 .chartFrame {
-  display: flex;
-  flex-direction: column;
+  --chart-height: clamp(136px, 40vw, 320px);
+  width: min(100%, calc(var(--chart-height) * var(--chart-aspect, 1.5)));
+  margin-inline: auto;
+  box-sizing: border-box;
   border: 1px solid #8faea3;
-  border-radius: 7px;
+  border-radius: 9px;
   background: #c7e0d4;
   overflow: hidden;
 }
-.chartField {
+#navDialog #chartField {
   position: relative;
   isolation: isolate;
-  flex: 1;
-  min-height: 152px;
+  aspect-ratio: var(--chart-aspect, 1.5);
+  height: auto;
   overflow: hidden;
   background-color: #acd2ca;
   background-image:
     linear-gradient(90deg, #567f771f 1px, transparent 1px),
     linear-gradient(#567f771f 1px, transparent 1px);
   background-size: 12.5% 16.6667%;
+}
+#chartScale {
+  position: absolute;
+  right: 9px;
+  bottom: 18px;
+  border-bottom: 2px solid currentColor;
+  text-align: center;
+  white-space: nowrap;
+  color: #254745;
+  font: 700 0.625rem/1.3 var(--digital);
+  pointer-events: none;
 }
 .chartIslet {
   position: absolute;
@@ -96,7 +111,7 @@
   top: 5px;
   left: 6px;
   color: #254745;
-  font: 700 11px var(--digital);
+  font: 700 0.6875rem var(--digital);
   display: grid;
   justify-items: center;
   gap: 1px;
@@ -114,13 +129,12 @@
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
-  background: transparent;
-  border: 0;
   padding: 0;
   min-width: 32px;
   height: 36px;
   z-index: 1;
 }
+#navDialog #chartField .chartPin { background: transparent; border: 0; }
 .chartPin span {
   background: #30534f;
   display: block;
@@ -151,15 +165,17 @@
 .chartKey {
   background: #deebe0;
   color: #244d49;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 650;
   min-height: 26px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 8px;
   padding: 3px 9px;
 }
-.chartKey span:before {
+.chartKey #chartLocation { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chartKey #chartLocation::before {
   content: "";
   display: inline-block;
   width: 7px;
@@ -168,48 +184,54 @@
   background: #b74229;
   transform: rotate(45deg);
 }
-.chartKey span + span:before {
-  border-radius: 50%;
-  transform: none;
-  background: #365e55;
+.navSelection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+  padding: 4px;
+  background: #edf0e2;
+  border: 1px solid #a8bbb0;
+  border-radius: 9px;
 }
 #regionChoices {
-  margin: 0;
-  grid-template-columns: 1fr;
-  gap: 4px;
-}
-#navDialog #regionChoices button {
+  width: 100%;
   min-height: 44px;
-  padding: 5px 10px 5px 13px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 5px;
-  text-align: left;
-  background: #f0efe0;
-  border: 1px solid #b8c4b5;
-  border-left: 4px solid var(--swatch);
+  padding-inline: 6px;
+  border: 0;
+  border-radius: 5px;
   color: #214747;
+  background: transparent;
+  font: 700 0.875rem system-ui;
 }
-#regionChoices strong {
-  font-size: 13px;
-}
-#regionChoices small {
-  font: 650 11px var(--digital);
-  color: #4c6864;
-  text-align: right;
+#regionDistance {
+  color: #3e5c57;
+  font: 650 0.75rem var(--digital);
   white-space: nowrap;
 }
-#navDialog #regionChoices [aria-pressed="true"] {
-  background: #214e4d;
-  color: #f7edcc;
+#navDialog:has(#routeRead:not([hidden])) { --route-row: 25px; }
+#routeRead:not([hidden]) {
+  display: flex;
+  align-items: center;
+  grid-column: 1 / -1;
+  gap: 4px;
+  min-height: 17px;
+  padding-inline: 6px;
+  color: #335851;
+  font-size: 0.6875rem;
 }
-#regionChoices [aria-pressed="true"] small {
-  color: #c8e1ca;
+#routeArrow {
+  width: 12px;
+  height: 12px;
+  background: #875817;
+  clip-path: polygon(50% 0, 95% 94%, 50% 70%, 5% 94%);
+  transform: rotate(var(--bearing, 0rad));
 }
 #navDialog p {
   margin: 8px 0 13px;
-  font-size: 12px;
+  font-size: 0.75rem;
+  line-height: 1.5;
   color: #3e5c57;
 }
 .navFoot {
@@ -217,44 +239,35 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 4px;
 }
-#navDialog #windRead {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 650;
-}
-#navDialog #clearRoute {
-  padding: 0 10px;
+#navDialog :is(#clearRoute, #navChallenge, #navBack, #setRoute) {
   min-height: 44px;
+  padding: 0 10px;
+  font-weight: 650;
+  font-size: 0.8125rem;
+}
+#navDialog :is(#clearRoute, #navBack) {
+  border-color: transparent;
   background: transparent;
-  font-size: 12px;
-  color: #42635e;
+  color: #335851;
+}
+#navDialog #navChallenge {
+  background: #e8ecdc;
+  color: #274f4c;
+}
+#navDialog #setRoute {
+  border-color: #214e4d;
+  background: #214e4d;
+  color: #fff8e6;
 }
 @media (max-width: 480px) and (orientation: portrait) {
   body:not(.simLandscape) #navDialog {
     padding: 14px;
   }
-  body:not(.simLandscape) .navBody {
-    grid-template-columns: 1fr;
-  }
-  body:not(.simLandscape) #regionChoices {
-    grid-template-columns: 1fr 1fr;
-  }
-  body:not(.simLandscape) #regionChoices button {
-    padding: 5px 7px;
-    grid-template-columns: 1fr;
-  }
-  body:not(.simLandscape) #regionChoices small {
-    text-align: left;
-  }
-  body:not(.simLandscape) .chartField {
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 1.85;
-  }
+  #navMap .chartFrame { --chart-height: 58vw; }
 }
-@media (max-height: 460px) and (orientation: landscape) {
+@media (max-height: 500px) and (orientation: landscape) {
   #navDialog,
   #guide {
     padding: 10px 15px;
@@ -265,25 +278,39 @@
   #navDialog p {
     margin: 2px 0 6px;
   }
-  .navFoot {
-    margin-top: 5px;
+  #navDialog .chartFrame {
+    --chart-height: clamp(68px, calc(100dvh - 246px - var(--route-row, 0px)), 232px);
   }
 }
-body.simLandscape :is(#navDialog, #guide) {
-  position: fixed;
-  inset: 50% auto auto 50%;
-  margin: 0;
-  transform: translate(-50%, -50%) rotate(90deg);
-  max-height: calc(100vw - 16px);
-  width: min(610px, calc(100dvh - 18px));
-  padding: 10px 14px;
-}
-body.simLandscape #guide {
-  width: min(450px, calc(100dvh - 18px));
+body.simLandscape #navDialog .chartFrame {
+  --chart-height: clamp(94px, calc(var(--stage-height) - 224px - var(--route-row, 0px)), 220px);
 }
 body.simLandscape #navDialog h2 {
   margin: 0;
 }
 body.simLandscape #navDialog p {
   margin: 2px 0 6px;
+}
+@container (min-width: 480px) {
+  #navMap:not([hidden]) {
+    display: grid;
+    grid-template: "chart options" auto "chart actions" minmax(0, 1fr) / minmax(0, 2fr) minmax(165px, 1fr);
+    align-items: start;
+    gap: 10px 15px;
+  }
+  #navMap .chartFrame, body.simLandscape #navMap .chartFrame {
+    grid-area: chart;
+    --chart-height: clamp(94px, calc(var(--stage-height) - 130px), 270px);
+  }
+  #navMap .navSelection {
+    grid-area: options;
+    grid-template-columns: 1fr;
+    margin: 0;
+    padding: 10px;
+  }
+  #navMap .navFoot {
+    grid-area: actions;
+    flex-wrap: wrap;
+    margin: 0;
+  }
 }

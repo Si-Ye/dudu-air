@@ -1,0 +1,110 @@
+#inputBindingSettings {
+  min-width: 0;
+  font: 500 var(--option-size)/1.45 var(--deck-font);
+}
+.mappingSection { margin-block-start: clamp(22px, 4vh, 42px); }
+#inputBindingSettings .bindingCard {
+  border: 1px solid var(--theme-border);
+  border-radius: var(--ui-panel-radius);
+  background: var(--theme-surface);
+}
+#inputBindingSettings .bindingTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  background: var(--deck-recess);
+  border-bottom: 1px solid var(--ui-line);
+  border-radius: var(--ui-panel-radius) var(--ui-panel-radius) 0 0;
+}
+#inputBindingSettings .bindingTabs button {
+  background: transparent;
+  border-color: transparent;
+  font-weight: 700;
+}
+#inputBindingSettings .bindingTabs [aria-selected=true] {
+  background: var(--theme-selected);
+  color: var(--theme-on-selected);
+}
+#inputBindingSettings .bindingPane { padding: clamp(10px, 1.9vw, 22px); }
+#inputBindingSettings :is(h4, p) { margin: 0 0 8px; }
+#inputBindingSettings h4 {
+  color: var(--theme-selected);
+  font: 700 0.9375rem/1.3 var(--deck-font);
+}
+#inputBindingSettings [data-binding-list="buttons"] + h4 { margin-top: 24px; }
+#inputBindingSettings p, #inputBindingActions output { color: var(--theme-muted); }
+#inputBindingSettings .bindingRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(68px, 31%);
+  min-height: 52px;
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid var(--ui-line);
+}
+#inputBindingSettings .bindingRow:last-child { border-bottom: 0; }
+:is(#inputBindingSettings,#inputBindingActions) button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 4px 8px;
+  background: var(--theme-subtle);
+  color: var(--theme-text);
+  border: 1px solid var(--theme-border);
+  border-radius: var(--ui-control-radius);
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+#inputBindingSettings [data-binding] {
+  padding: 3px 6px;
+  margin-block: 4px;
+  font: 650 var(--option-size)/1.3 var(--deck-digits), var(--deck-font), monospace;
+  scroll-margin-block-end: 115px;
+}
+#clubSettings #inputBindingActions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--theme-surface);
+  border-block-start: 1px solid var(--theme-border);
+  padding-block: 6px;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#inputBindingActions output:empty { display:none; }
+#inputBindingActions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-inline-start: auto;
+}
+#clubSettings #inputBindingActions button { min-height: 44px; }
+#clubSettings #inputBindingActions [data-save] {
+  background: var(--theme-primary);
+  color: var(--theme-on-primary);
+  border-color: transparent;
+  font-weight: 700;
+}
+:is(#inputBindingSettings,#inputBindingActions) button:disabled { opacity: .55; }
+#inputBindingSettings .bindingCapture:not([hidden]) {
+  padding: 10px;
+  border-inline-start: 3px solid var(--theme-primary);
+  background: var(--deck-recess);
+}
+#clubSettings #inputBindingSettings [data-special]:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  margin-bottom: 7px;
+}
+#inputBindingSettings [data-special] select { max-width: min(10rem, 100%); }
+:is(#inputBindingSettings,#inputBindingActions) :focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 2px; }
+@container settings (max-width: 650px) {
+  #clubSettings #inputBindingActions button { padding-inline: 9px; font-size: 0.8125rem; }
+}

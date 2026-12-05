@@ -1,13 +1,13 @@
 import { $ } from '../core/renderer.js';
 import { mapWidth, mapDepth, worldDelta } from '../world/regions.js';
 
-const scale = $('bearingScale'), marker = $('bearingTarget'), readout = $('trackNow'), grid = $('gridNow');
+const scale = $('bearingScale'), marker = $('bearingTarget'), readout = $('trackNow'), cardinal = $('cardinalNow'), grid = $('gridNow');
 const directions = ['N','NE','E','SE','S','SW','W','NW'];
 // The window shows 120°. Repeat the ends so north can pass the index continuously.
-for (let bearing = -60; bearing <= 420; bearing += 15) {
+for (let bearing = -60; bearing <= 420; bearing += 30) {
   const tick = document.createElement('i');
   tick.style.left = (bearing / 360 * 100) + '%';
-  if (bearing % 45 === 0) tick.textContent = directions[((bearing / 45) + 8) % 8];
+  if (bearing % 90 === 0) tick.className = 'cardinalTick';
   scale.append(tick);
 }
 
@@ -22,6 +22,8 @@ export function updateCompass(position, heading, targetAngle) {
   scale.style.transform = 'translateX(' + (-degrees / 3.6).toFixed(2) + '%)';
   const number = String(Math.round(degrees) % 360).padStart(3,'0') + '°';
   if (readout.textContent !== number) readout.textContent = number;
+  const direction = directions[Math.round(degrees / 45) % directions.length];
+  if (cardinal.textContent !== direction) cardinal.textContent = direction;
   const cell = gridReference(position.x,position.z);
   if (grid.textContent !== cell) grid.textContent = cell;
   marker.hidden = targetAngle === null;

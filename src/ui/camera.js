@@ -62,7 +62,7 @@ function trackCamera(dt) {
   const az = fly
     ? [0.43, 0.47, -0.76, -1.73][viewState.camMode] +
       (chasing
-        ? flightState.mode === 'manual'
+        ? (flightState.mode === 'manual' || flightState.mode === 'autopilot')
           ? renderHeading
           : flightState.startHeading
         : 0)
@@ -163,11 +163,17 @@ function firstPerson() {
 }
 
 function cockpitCam() {
-  camera.fov = 73;
-  camera.updateProjectionMatrix();
-  camera.position.copy(V(0.1, 1.99, 0).applyQuaternion(rig.quaternion)).add(rig.position);
+  const landscape = viewState.width > viewState.height;
+  const fov = landscape ? 73 - 14 * clamp((520 - viewState.height) / 140, 0, 1) : 73;
+  if (camera.fov !== fov) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+  camera.position.copy(offset.set(-0.39, 1.76, 0).applyQuaternion(rig.quaternion)).add(rig.position);
   camera.up.set(0, 1, 0).applyQuaternion(rig.quaternion);
-  const pitch = -.075 - viewState.elevation, yaw = viewState.orbit;
+  // Short portrait viewports need room below the panel for the touch controls.
+  const portraitTilt = landscape ? 0 : clamp((780 - viewState.height) * 0.00054, 0, 0.12);
+  const pitch = -0.18 - portraitTilt - viewState.elevation, yaw = viewState.orbit;
   const sight = aim.set(Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch),
     -Math.cos(pitch) * Math.sin(yaw)).applyQuaternion(rig.quaternion);
   camera.lookAt(sight.add(camera.position));

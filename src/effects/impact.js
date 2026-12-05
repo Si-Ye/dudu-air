@@ -3,19 +3,21 @@ import { geometry, group, ivory, mat, mesh, navy, red } from '../core/geometry.j
 import { camera, scene } from '../core/renderer.js';
 import * as T from 'three';
 import { fire, jet, rig } from '../models/aircraft.js';
+import { registerLiveryFragment } from '../models/airframe-paint.js';
 import { bake } from '../core/mesh-batching.js';
 import { groundAt } from '../world/collision.js';
-import { buzz, feedback, sound, tone, toneContext } from '../ui/feedback.js';
+import { buzz, feedback, playSound } from '../ui/feedback.js';
 const dummy = new T.Object3D();
 import { forward, keys, velocity, worldUp } from '../simulation/flight-context.js';
 import { flightState, rescueState, viewState } from '../state/session.js';
 import { resetStick } from '../ui/joystick.js';
 import { refresh } from '../ui/instruments.js';
 import { freeJetVelocity } from '../simulation/flight-context.js';
-import { cruise } from '../simulation/tuning.js';
+import { CRUISE as cruise } from '../club/shared/flight.js';
 
 import { impact } from '../state/impact.js';
 import { challenge } from '../state/challenge.js';
+import { quality } from '../ui/quality.js';
 
 const burst = group(scene);
 
@@ -84,6 +86,7 @@ const plumes = Array.from(
     depth: 0,
     local: V(),
     age: 0,
+      selected: false,
   }),
 );
 
@@ -93,38 +96,60 @@ const centers = new T.InstancedBufferAttribute(new Float32Array(plumes.length * 
 
 const styles = new T.InstancedBufferAttribute(new Float32Array(plumes.length * 4), 4);
 
+centers.setUsage(T.DynamicDrawUsage);
+styles.setUsage(T.DynamicDrawUsage);
+
 plumeShape.setAttribute('fxCenter', centers);
 
 plumeShape.setAttribute('fxStyle', styles);
 
-plumeShape.instanceCount = plumes.length;
+plumeShape.instanceCount = 0;
+const activePlumes = [];
+const landPlumeCounts = [[13, 17, 6], [18, 24, 9], [25, 35, 20]];
+const plumeGroups = [[0, 25], [25, 35], [60, 20]];
 
 const plumeMesh = mesh(
   burst,
   plumeShape,
   new T.ShaderMaterial({
+    uniforms: { surfaceNormal: { value: new T.Vector3(0, 1, 0) } },
     transparent: true,
     depthWrite: false,
-    vertexShader: `attribute vec3 fxCenter;attribute vec4 fxStyle;varying vec2 p;varying vec4 style;varying float worldHeight;
- void main(){style=fxStyle;p=uv*2.-1.;vec4 mv=modelViewMatrix*vec4(fxCenter,1.);mv.xy+=position.xy*fxStyle.x;worldHeight=(modelMatrix*vec4(fxCenter,1.)).y+dot(position.xy,vec2(viewMatrix[1][0],viewMatrix[1][1]))*fxStyle.x;gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `varying vec2 p;varying vec4 style;varying float worldHeight;
- float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
- void main(){float t=style.y,k=style.z,s=style.w;float r=dot(p,p);if(r>=1.)discard;
- vec2 q=p*2.1+vec2(s,-s*.7)+vec2(t*.4,-t*1.3);
- float n=.58*noise2(q)+.29*noise2(q*2.07+3.8)+.13*noise2(q*4.2);
- float thick=clamp(1.-r+(n-.55)*.96,0.,1.);
- float alpha=smoothstep(.04,.57,thick)*(1.-smoothstep(.58,1.,t))*smoothstep(0.,.07,t);
- float light=clamp(.48-.23*p.x+.31*p.y+(n-.5)*1.2,0.,1.);
+    vertexShader: `attribute vec3 fxCenter;attribute vec4 fxStyle;uniform vec3 surfaceNormal;
+ varying vec2 p;varying vec4 style;varying float worldHeight;varying float surfaceDistance;
+ void main(){
+ style=fxStyle;p=uv*2.-1.;vec2 corner=position.xy*fxStyle.x;
+ vec3 right=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);
+ vec3 up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
+ vec3 billboardOffset=right*corner.x+up*corner.y;
+ worldHeight=(modelMatrix*vec4(fxCenter,1.)).y+billboardOffset.y;
+ surfaceDistance=dot(mat3(modelMatrix)*fxCenter+billboardOffset,surfaceNormal);
+ vec4 mv=modelViewMatrix*vec4(fxCenter,1.);mv.xy+=corner;gl_Position=projectionMatrix*mv;
+ }`,
+    fragmentShader: `varying vec2 p;varying vec4 style;varying float worldHeight;varying float surfaceDistance;
+ float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+ float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+ void main(){float t=style.y,k=style.z,s=style.w;float r=length(p);if(r>=1.)discard;
+ vec2 q=p*2.35+vec2(s,-s*.7)+vec2(t*.4,-t*1.3);
+ mat2 swirl=mat2(.8,.6,-.6,.8);
+ float coarse=noise2(q), billows=noise2(swirl*q*2.16+3.8);
+ float detail=noise2(swirl*swirl*q*4.65);
+ float n=.56*coarse+.30*billows+.14*detail;
+ float extent=.73+(.64*coarse+.36*billows-.5)*.43;
+ float edge=max(.065,1.25*fwidth(r));
+ float density=(1.-smoothstep(extent-edge,extent+edge,r))*(.56+.44*n);
+ float alpha=density*(1.-smoothstep(.46,1.,t))*smoothstep(0.,.10,t);
+ float light=clamp(.45-.29*p.x+.40*p.y+(n-.5)*1.35,0.,1.);
  vec3 col;
  if(k<.5){
- float heat=clamp(1.-t*1.4+(.58-r)*.50+(n-.5)*.72,0.,1.);
- col=mix(vec3(.085,.07,.065),vec3(.69,.108,.017),smoothstep(.12,.52,heat));
- col=mix(col,vec3(1.,.47,.044),smoothstep(.45,.81,heat));col=mix(col,vec3(1.,.90,.56),smoothstep(.72,1.,heat));
- }else if(k<1.5){col=mix(vec3(.059,.055,.058),vec3(.37,.35,.32),light)*(.69+.35*t);alpha*=.88;}
- else if(k<2.5){col=mix(vec3(.30,.235,.17),vec3(.68,.58,.42),light);alpha*=.57;}
+ float heat=clamp(1.08-t*1.25-r*.44+(n-.5)*.92,0.,1.);
+ col=mix(vec3(.06,.034,.028),vec3(.65,.07,.012),smoothstep(.11,.43,heat));
+ col=mix(col,vec3(1.,.45,.035),smoothstep(.38,.76,heat));col=mix(col,vec3(1.,.90,.60),smoothstep(.73,.99,heat));
+ }else if(k<1.5){col=mix(vec3(.037,.035,.038),vec3(.28,.25,.22),light)*(.84+.26*t);alpha*=.61;}
+ else if(k<2.5){col=mix(vec3(.27,.196,.13),vec3(.64,.49,.32),light);alpha*=.38;}
  else{col=mix(vec3(.42,.68,.71),vec3(.94,.99,.93),light);alpha*=.27*smoothstep(.012,.58,worldHeight);}
- alpha*=1.-smoothstep(.81,1.,r);if(alpha<.015)discard;gl_FragColor=vec4(col,alpha);
+ if(k<2.5)alpha*=smoothstep(.05,.95,surfaceDistance);
+ alpha*=1.-smoothstep(.88,1.,r);gl_FragColor=vec4(col,alpha);
  #include <colorspace_fragment>
  }`,
   }),
@@ -146,6 +171,7 @@ const wingDebris = jet.children
     const piece = mesh(burst, geometry, original.material[0]);
     piece.material = original.material;
     piece.name = '脱落翼面';
+    registerLiveryFragment(jet, piece);
     return {
       piece,
       center,
@@ -173,6 +199,7 @@ for (const surface of jet.children) {
   surface.material = paint[0].clone();
   surface.material.color.setHex(0xffffff);
   surface.material.vertexColors = true;
+  if (surface.userData.livery) surface.userData.livery = 'vertex';
 }
 
 const panelBatch = group(jet);
@@ -190,9 +217,12 @@ for (const part of jet.children.slice()) {
 }
 
 if (panelBatch.children.length) {
+  const paintMask = panelBatch.children.flatMap(part => Array(part.geometry.attributes.position.count).fill(part.userData.livery ? 1 : 0));
   const shell = bake(panelBatch);
   shell.material.roughness = 0.61;
   shell.material.metalness = 0.1;
+  shell.geometry.setAttribute('liveryMask', new T.Uint8BufferAttribute(paintMask, 1));
+  shell.userData.livery = 'vertex';
 }
 
 const impactDirection = V(),
@@ -218,27 +248,6 @@ function placeImpactCamera() {
       impactView.set(dx, Math.max(9, 10 - clearance), dz);
     }
   }
-}
-
-function impactNoise(water) {
-  if (!sound || !toneContext) return;
-  const ctx = toneContext,
-    duration = water ? 0.64 : 1.25,
-    buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  const src = ctx.createBufferSource(),
-    f = ctx.createBiquadFilter(),
-    g = ctx.createGain(),
-    t = ctx.currentTime;
-  src.buffer = buf;
-  f.type = 'lowpass';
-  f.frequency.setValueAtTime(water ? 3900 : 2600, t);
-  f.frequency.exponentialRampToValueAtTime(water ? 530 : 160, t + duration);
-  g.gain.setValueAtTime(water ? 0.22 : 0.37, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + duration);
-  src.connect(f).connect(g).connect(ctx.destination);
-  src.start();
 }
 
 // Water sheet tears into ballistic droplets. Smaller drops lose horizontal
@@ -473,6 +482,7 @@ function seedImpact(hit) {
   impactDirection.copy(forward).applyQuaternion(rig.quaternion);
   impactNormal.copy(hit.normal || worldUp);
   if (impactNormal.dot(impactDirection) > 0) impactNormal.negate();
+  plumeMesh.material.uniforms.surfaceNormal.value.copy(impactNormal);
   const speed = clamp(
       (impact.own ? flightState.actualSpeed : rescueState.departureSpeed) / cruise,
       0.65,
@@ -487,6 +497,12 @@ function seedImpact(hit) {
       u = Math.random(),
       side = V(Math.cos(a), 0, Math.sin(a));
     p.type = water ? 3 : i < 25 ? 0 : i < 60 ? 1 : 2;
+    if (water) p.selected = i % 4 === 0;
+    else {
+      const [first, available] = plumeGroups[p.type];
+      const count = landPlumeCounts[quality.level][p.type];
+      p.selected = ((i - first) * count) % available < count;
+    }
     p.seed = Math.random() * 160;
     p.start = p.type === 1 ? 0.1 + u * 2.0 : u * (p.type === 2 ? 0.24 : 0.26);
     p.life =
@@ -503,7 +519,7 @@ function seedImpact(hit) {
       (p.type === 0
         ? 2.6 + 2 * u
         : p.type === 1
-          ? 3 + 3 * u
+          ? 2.6 + 2.6 * u
           : p.type === 2
             ? 2.4 + 2 * u
             : 1.2 + 2 * u);
@@ -538,16 +554,18 @@ function seedImpact(hit) {
   }
   startSeaEffects(water);
   if (impact.own) placeImpactCamera();
-  impactNoise(water);
+  playSound(water ? 'splash' : 'explosion');
 }
 
 function drawImpact(t, dt) {
   const water = impact.water;
   if (water) drawSeaEffects(t);
   camera.getWorldDirection(viewDirection);
+  activePlumes.length = 0;
   for (const p of plumes) {
-    const a = Math.max(0, t - p.start),
-      drag = 1 - Math.exp(-a * 1.35);
+    const a = t - p.start;
+    if (!p.selected || a <= 0 || a >= p.life) continue;
+    const drag = 1 - Math.exp(-a * 1.35);
     p.age = a / p.life;
     p.p.copy(p.local).addScaledVector(p.v, drag * impact.power);
     if (p.type === 1) {
@@ -560,21 +578,28 @@ function drawImpact(t, dt) {
       p.p.y = Math.max(0.16, p.p.y - 0.7 * a);
     } else p.p.y += a * 0.81;
     p.depth = p.p.dot(viewDirection);
+    activePlumes.push(p);
   }
-  plumes.sort((a, b) => b.depth - a.depth);
-  for (let i = 0; i < plumes.length; i++) {
-    const p = plumes[i],
-      u = p.age;
+  activePlumes.sort((a, b) => b.depth - a.depth);
+  plumeShape.instanceCount = activePlumes.length;
+  for (const [i, p] of activePlumes.entries()) {
+    const u = p.age;
     centers.setXYZ(i, p.p.x, p.p.y, p.p.z);
     styles.setXYZW(
       i,
-      u <= 0 || u >= 1 || (water && p.i % 4 !== 0) ? 0 : p.size * (0.53 + 1.55 * Math.sqrt(u)),
+      p.size * (0.48 + 1.5 * Math.sqrt(u)),
       u,
       p.type,
       p.seed,
     );
   }
-  centers.needsUpdate = styles.needsUpdate = true;
+  if (activePlumes.length) {
+    centers.clearUpdateRanges();
+    styles.clearUpdateRanges();
+    centers.addUpdateRange(0, activePlumes.length * 3);
+    styles.addUpdateRange(0, activePlumes.length * 4);
+    centers.needsUpdate = styles.needsUpdate = true;
+  }
   for (const part of wingDebris) {
     if (water || part.settled) continue;
     const obj = part.piece;
@@ -638,6 +663,7 @@ function beginImpact(hit, own) {
   }
   if (own) {
     flightState.mode = 'crashed';
+    if (document.pointerLockElement === document.getElementById('view')) document.exitPointerLock();
     flightState.actualSpeed = 0;
     viewState.camMode = 0;
     viewState.orbit = viewState.elevation = 0;
@@ -654,7 +680,7 @@ function beginImpact(hit, own) {
         ? '弃机已落海'
         : '弃机已撞击地形或物体',
   );
-  tone(hit.water ? 185 : 110, 23, 0.65, 'sawtooth', 0.075);
+  if (own) playSound('crash');
   buzz([45, 30, 75]);
 }
 
@@ -732,21 +758,30 @@ burst.add(brokenParts);
 
 const flash = mesh(
   burst,
-  new T.SphereGeometry(1, 30, 20),
-  new T.MeshBasicMaterial({
-    color: 0xffd78a,
+  new T.PlaneGeometry(2, 2),
+  new T.ShaderMaterial({
+    uniforms: { radius: { value: 1 }, strength: { value: 0 } },
     transparent: true,
-    opacity: 0,
     depthWrite: false,
     blending: T.AdditiveBlending,
+    vertexShader: `uniform float radius;varying vec2 p;
+ void main(){p=position.xy;vec4 center=modelViewMatrix*vec4(0.,0.,0.,1.);center.xy+=p*radius;gl_Position=projectionMatrix*center;}`,
+    fragmentShader: `uniform float strength;varying vec2 p;
+ void main(){float r=dot(p,p);float a=exp(-4.2*r)*(1.-smoothstep(.50,1.,r))*strength;
+ gl_FragColor=vec4(mix(vec3(1.,.29,.06),vec3(1.,.89,.57),exp(-5.*r)),a);
+ #include <colorspace_fragment>
+ }`,
   }),
 );
+flash.position.y = 0.55;
+flash.frustumCulled = false;
 
 function accentBurst(t, water) {
   flash.visible = !water && t < 0.19;
-  flash.position.y = 0.55;
-  flash.scale.setScalar(0.24 + 1.45 * Math.sin(Math.min(1, t / 0.44) * Math.PI * 0.7));
-  flash.material.opacity = Math.max(0, 0.85 - 1.9 * t);
+  if (flash.visible) {
+    flash.material.uniforms.radius.value = 0.7 + 1.6 * Math.sin(t * 5);
+    flash.material.uniforms.strength.value = 0.85 * (1 - t / 0.19);
+  }
   brokenParts.visible = !water && t < 2.8;
   if (!brokenParts.visible) return;
   for (let i = 0; i < 15; i++) {

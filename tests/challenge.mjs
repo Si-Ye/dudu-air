@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { crossRing, gateAim, RingCourse } from '../src/simulation/ring-course.js';
 import * as challengeState from '../src/state/challenge.js';
+import { MAP_DEPTH, MAP_WIDTH, terrainHeight } from '../src/club/shared/world.js';
+const seamX = MAP_WIDTH / 2, seamZ = MAP_DEPTH / 2;
 const gate = (x=0,z=0) => ({center:[x,50,z],normal:[1,0,0],radius:7});
 assert.equal(crossRing([-20,50,0],[20,50,0],gate()),.5,'high speed swept crossing');
 assert.equal(crossRing([-20,57,0],[20,57,0],gate()),null,'edge is not a pass');
@@ -8,12 +10,12 @@ assert.equal(crossRing([20,50,0],[-20,50,0],gate()),null,'reverse does not count
 assert.equal(crossRing([-.2,50,-5],[.2,50,5],gate()),null,'a nearly sideways cut does not count');
 assert.equal(crossRing([-5,50,-3],[5,50,3],gate()),.5,'a forward pass can be off-axis');
 assert.equal(crossRing([0,50,0],[20,50,0],gate()),null,'starting on plane does not count twice');
-assert.equal(crossRing([700,50,0],[-700,50,0],gate(720)),.5,'map seam');
-assert.equal(crossRing([1420,50,960],[1460,50,960],gate()),.5,'periodic gate image');
-const slantedGate = {center:[0,50,480],normal:[0,Math.SQRT1_2,Math.SQRT1_2],radius:7};
-assert.equal(crossRing([0,47,477],[0,53,-477],slantedGate),.5,'climbing gate through the north/south seam');
-assert.equal(crossRing([0,53,-477],[0,47,477],slantedGate),null,'reverse through a climbing gate');
-assert.deepEqual(gateAim([1430,48,-960],gate()),{offset:[10,2,0],returning:false},'guide uses the nearest image');
+assert.equal(crossRing([seamX-20,50,0],[20-seamX,50,0],gate(seamX)),.5,'map seam');
+assert.equal(crossRing([MAP_WIDTH-20,50,MAP_DEPTH],[MAP_WIDTH+20,50,MAP_DEPTH],gate()),.5,'periodic gate image');
+const slantedGate = {center:[0,50,seamZ],normal:[0,Math.SQRT1_2,Math.SQRT1_2],radius:7};
+assert.equal(crossRing([0,47,seamZ-3],[0,53,3-seamZ],slantedGate),.5,'climbing gate through the north/south seam');
+assert.equal(crossRing([0,53,3-seamZ],[0,47,seamZ-3],slantedGate),null,'reverse through a climbing gate');
+assert.deepEqual(gateAim([MAP_WIDTH-10,48,-MAP_DEPTH],gate()),{offset:[10,2,0],returning:false},'guide uses the nearest image');
 assert.deepEqual(gateAim([10,50,0],gate()),{offset:[-38,0,0],returning:true},'a missed gate guides back to its approach side');
 const run = new RingCourse();
 run.start([gate(),gate(10),gate(20)]);
@@ -33,7 +35,7 @@ run.start([]); run.update([0,50,0],[5,50,0],1);
 assert.equal(run.status,'complete'); assert.equal(run.elapsed,0);
 
 const { courses } = challengeState;
-assert.equal(courses?.length,4,'all four regions have individual authored courses');
+assert.equal(courses?.length,5,'all five regions have individual authored courses');
 const initialHeadings = [];
 for (const {name, start, gates} of courses) {
   assert.equal(gates.length,6,`${name} has six gates`);
@@ -50,5 +52,10 @@ for (const {name, start, gates} of courses) {
     assert.ok(Math.abs(crossRing(before,after,gate)-.5)<1e-8,`${name} counts along the gate normal`);
   }
 }
-assert.equal(new Set(initialHeadings).size,4,'the four courses launch into distinct directions');
-console.log('PASS swept/rim/reverse/sideways/tilted/ordered/seam scoring, lifecycle and four distinct courses');
+assert.equal(new Set(initialHeadings.slice(0,4)).size,4,'the original four courses launch into distinct directions');
+const observatory = courses.at(-1);
+assert.equal(observatory.name, '掠过观测穹顶');
+for (const { center: [x,y,z], radius = 0 } of [observatory.start, ...observatory.gates]) {
+  assert.ok(y - radius - terrainHeight(x, z) > 8, 'the observatory route clears the terrain');
+}
+console.log('PASS swept/rim/reverse/sideways/tilted/ordered/seam scoring, lifecycle and five distinct courses');

@@ -1,0 +1,224 @@
+#clubHome {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: max(5dvh, env(safe-area-inset-top)) max(5vw, env(safe-area-inset-right))
+    max(4dvh, env(safe-area-inset-bottom)) max(5vw, env(safe-area-inset-left));
+  color: #fff1d5;
+  background: linear-gradient(90deg,#0b2138ac, #13294555 19%, #16293e00 36%);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#clubHome[open] { display: flex; align-items: center; }
+#clubHome::backdrop { background: transparent; }
+#clubHome[data-scene=hangar] {
+  justify-content: flex-end;
+  background: linear-gradient(270deg,#070b10f5,#0c131cbb 25%,#0c131c08 61%);
+}
+body:has(#clubHome[open]) .stage > :not(#view) { visibility: hidden; }
+body:has(#clubHome[open]) #view {
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+}
+.homeMenu { width: min(40vw, 575px); margin-top: -7dvh; }
+.homeMenu h1 {
+  margin: 0 0 clamp(22px, 5.5vh, 72px);
+  font: normal 1000 calc(clamp(38px, 7.3vw, 116px) * var(--ui-text-scale,1))/.92 "Arial Black", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.086em;
+  display:flex;
+  align-items:center;
+  gap:.16em;
+  white-space:nowrap;
+  text-shadow:0 3px 18px #06182b70;
+}
+.homeMenu h1 span { transform:skewX(-10deg); }
+.homeMenu h1 svg { flex:none; width:.70em; height:.56em; fill:#ffbd61; }
+#clubHome[data-scene=hangar] .homeMenu { width: min(36vw, 515px); }
+#clubHome[data-scene=hangar] h1 { font-size: calc(clamp(36px, 6.25vw, 94px) * var(--ui-text-scale,1)); letter-spacing: -.073em; }
+#clubHome .departures {
+  width: min(100%, 328px);
+  display: grid;
+  gap: clamp(5px, 1.1vh, 12px);
+}
+#clubHome[data-scene=hangar] .departures { width: 100%; gap: 3px; }
+#clubHome .departures button {
+  --slant:clamp(8px, .52em, 14px);
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:.65em;
+  box-sizing:border-box;
+  min-height:42px;
+  padding:.55em calc(.8em + var(--slant));
+  border:0;
+  border-radius:0;
+  clip-path:polygon(var(--slant) 0,100% 0,calc(100% - var(--slant)) 100%,0 100%);
+  color:#fff1d5;
+  background:linear-gradient(100deg,#10273ae8,#142c40bc);
+  font:640 calc(clamp(16px,1.6vw,24px) * var(--ui-text-scale,1))/1.15 var(--deck-font,"Segoe UI","Microsoft YaHei UI",sans-serif);
+  text-align:left;
+  cursor:pointer;
+  transform-origin:12% center;
+  transition:transform 180ms ease,background-color 160ms ease,color 160ms ease;
+}
+#clubHome .departures svg {
+  width:1.03em;
+  height:1.03em;
+  flex:none;
+  fill:none;
+  stroke:currentColor;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width:1.55;
+  color:#ffdb9e;
+}
+#clubHome .departures button:first-child { margin-bottom:4px; background:#ffc269; color:#281d14; }
+#clubHome[data-scene=hangar] .departures button:not(:first-child) { background:#171d26df; }
+#clubHome .departures button::after {
+  content:'';
+  width:.34em;
+  height:.34em;
+  flex:none;
+  margin-left:auto;
+  border:solid currentColor;
+  border-width:.09em .09em 0 0;
+  opacity:0;
+  transform:rotate(45deg);
+}
+#clubHome .departures button:first-child::after,
+#clubHome .departures button:is(:hover,:focus-visible)::after { opacity:1; }
+#clubHome .departures button:is(:hover,:focus-visible) {
+  z-index:1;
+  transform:translateX(2px) scale(1.012);
+  background:#254259;
+  color:#fff0d1;
+}
+#clubHome .departures button:first-child:is(:hover,:focus-visible) { background:#ffda99; color:#281d14; }
+#clubHome .departures button:focus-visible {
+  outline:none;
+  box-shadow:none;
+  text-decoration:underline;
+  text-decoration-thickness:.10em;
+  text-underline-offset:.22em;
+}
+#clubHome .departures button:active { transform:scale(.985); }
+#clubHome #departureStorage { color: #fff1d5; }
+@media (max-aspect-ratio: 4/5) {
+  #clubHome[open], #clubHome[data-scene=hangar] {
+    justify-content: center;
+    align-items: end;
+    background: linear-gradient(0deg,#09182ff7,#0e1c31d4 32%,#081b3100 72%);
+  }
+  #clubHome[data-scene=hangar] {
+    background: linear-gradient(0deg,#090f19fa,#0b111ddd 32%,#080e1900 72%);
+  }
+  #clubHome .homeMenu, #clubHome[data-scene=hangar] .homeMenu { width: min(100%, 430px); margin-top: 0; }
+  #clubHome h1, #clubHome[data-scene=hangar] h1 { font-size: calc(clamp(39px, 12vw, 75px) * var(--ui-text-scale,1)); margin-bottom: 16px; }
+  #clubHome .departures { width: 100%; gap: 3px; }
+}
+@media (max-height: 530px) and (min-aspect-ratio: 4/5) {
+  #clubHome { padding-block: 14px; }
+  .homeMenu h1 { margin-bottom: 13px; font-size: calc(clamp(34px, 6.3vw, 63px) * var(--ui-text-scale,1)); }
+  #clubHome .departures { gap: 2px; }
+  #clubHome .departures button { min-height: 32px; padding-block: .34em; font-size: calc(clamp(14px, 2.05vw, 20px) * var(--ui-text-scale,1)); }
+}
+
+
+body:is(.simLandscape, .simPortrait) #clubHome {
+  inset: 50% auto auto 50%;
+  width: var(--stage-width);
+  height: var(--stage-height);
+  max-height: none;
+}
+body.simLandscape #clubHome[open] {
+  justify-content: flex-start;
+  align-items: center;
+  background: linear-gradient(90deg,#0b2138ac,#13294555 19%,transparent 36%);
+}
+body.simLandscape #clubHome[data-scene=hangar] {
+  justify-content: flex-end;
+  background: linear-gradient(270deg,#070b10f5,#0c131cbb 25%,transparent 61%);
+}
+body.simLandscape #clubHome .homeMenu { width: min(39dvh, 390px); }
+body.simLandscape #clubHome h1 { font-size: calc(clamp(34px, 7dvh, 70px) * var(--ui-text-scale,1)); margin-bottom: 12px; }
+body.simLandscape #clubHome .departures { gap: 2px; }
+body.simLandscape #clubHome .departures button { min-height: 32px; padding-block: .29em; }
+
+
+#clubHome .homeInfo {
+  position: absolute;
+  top: max(12px, var(--stage-safe-top,env(safe-area-inset-top)));
+  right: max(14px, var(--stage-safe-right,env(safe-area-inset-right)));
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffdfad4f;
+  border-radius: 50%;
+  background: #101e2db8;
+  color: #fff0d2;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+#clubHome[data-scene=hangar] .homeInfo { right: auto; left: max(14px, var(--stage-safe-left,env(safe-area-inset-left))); }
+#clubHome .homeInfo:is(:hover,:focus-visible) { background: #493321; border-color: #f2c784; }
+.homeInfo span {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: bold 0.875rem/1 Georgia, serif;
+}
+#clubAbout {
+  --stage-dialog-width: 494px;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(494px, calc(100% - 36px));
+  max-height: calc(100% - 32px);
+  padding: 0;
+  border: 1px solid #f8d19b4f;
+  border-radius: 18px;
+  color: #fff2da;
+  background: #142134;
+  box-shadow: 0 24px 96px #000a;
+}
+#clubAbout::backdrop { background: #000b; backdrop-filter: blur(5px); }
+.aboutContent { position: relative; padding: clamp(22px, 5vw, 36px); }
+.aboutContent form { position: absolute; top: 14px; right: 14px; margin: 0; }
+.aboutContent form button {
+  width: 40px; height: 40px; border: 1px solid #f0d0ad55; border-radius: 8px;
+  font-size: 1.375rem; background: #151c2a; color: inherit; cursor: pointer;
+}
+.aboutContent h2 { margin: 0 42px 6px 0; font-size: calc(clamp(22px, 5vw, 32px) * var(--ui-text-scale,1)); }
+.aboutContent p { margin: 0 0 16px; line-height: 1.55; font-size: 0.875rem; color: #dae2ed; }
+.aboutContent .aboutName { color: #ffd695; font-weight: 700; }
+.aboutDetails { margin: 18px 0; display: grid; }
+.aboutDetails > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid #ffd8b52e; }
+.aboutDetails dd { margin: 0; font-weight: 650; }
+.aboutLinks { display: flex; flex-wrap: wrap; gap: 8px; }
+.aboutLinks a { display: flex; align-items: center; min-height: 40px; padding-inline: 12px; color: #ffdb9f; border: 1px solid #ffdba653; border-radius: 8px; }
+.aboutLinks a:hover { background: #ffdb9f22; }
+#clubAbout :focus-visible { outline: 2px solid #ffdb9f; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  #clubHome .departures button, #clubHome .departures button::after, #clubHome .homeInfo { transition: none; }
+  #clubHome .departures button:is(:hover,:focus-visible,:active) { transform: none; }
+}
+
+
+@media (pointer:coarse) {
+  #clubHome .departures button, body.simLandscape #clubHome .departures button { min-height:44px; }
+}
+@media (forced-colors:active) {
+  #clubHome .departures button:focus-visible { color:HighlightText; background:Highlight; }
+}

@@ -15,19 +15,19 @@ const thighLength = 0.52,
 
 const sides = 24;
 
-function skinGeometry(rings, influences, upwards = false) {
+function skinGeometry(rings, influences) {
   const vertices = [], indices = [], joints = [], weights = [];
   for (const [i, { x, y, z, rx, rz }] of rings.entries()) {
-    const [a, b, weight] = influences(i);
     for (let j = 0; j < sides; j++) {
       const theta = TAU * j / sides;
-      vertices.push(x + rx * Math.cos(theta), y, z + rz * Math.sin(theta));
+      const depth = z + rz * Math.sin(theta);
+      const [a, b, weight] = influences(i, depth);
+      vertices.push(x + rx * Math.cos(theta), y, depth);
       joints.push(a, b, 0, 0);
       weights.push(1 - weight, weight, 0, 0);
       if (!i) continue;
       const p = (i - 1) * sides + j, q = (i - 1) * sides + (j + 1) % sides;
-      if (upwards) indices.push(p, p + sides, q, q, p + sides, q + sides);
-      else indices.push(p, q, p + sides, q, q + sides, p + sides);
+      indices.push(p, q, p + sides, q, q + sides, p + sides);
     }
   }
   const geo = geometry(vertices, indices);
@@ -61,55 +61,43 @@ function makeStandingLeg(standing, pelvis, side, fur, soleMaterial) {
     new T.Matrix4(), inverse(x, hipHeight, z), inverse(x, hipHeight - thighLength, z),
     inverse(x, ankleY, z), inverse(x, ankleY - ankleHeight, z + ball),
   ]);
-  const bind = (name, geo, material) => {
-    const skin = new T.SkinnedMesh(geo, material);
-    skin.name = name;
-    skin.frustumCulled = false;
-    skin.bind(skeleton, new T.Matrix4());
-    standing.add(skin);
-    return skin;
-  };
-
-  // Rings around the knee blend the two links. Most of the thigh and shin
-  // retain their own volume as the joint rotates.
-  const profiles = [
-    [0.15, 0, 0], [0.105, 0.164, 0.158], [0.035, 0.218, 0.204],
-    [-0.08, 0.231, 0.216], [-0.22, 0.215, 0.18], [-0.36, 0.177, 0.145],
-    [-0.42, 0.159, 0.14], [-0.47, 0.153, 0.141], [-0.52, 0.145, 0.138],
-    [-0.57, 0.145, 0.136], [-0.62, 0.146, 0.137], [-0.71, 0.143, 0.132],
-    [-0.81, 0.132, 0.122], [-0.90, 0.116, 0.107], [-0.98, 0.103, 0.097],
-    [-1.045, 0.09, 0.081], [-1.09, 0.043, 0.041], [-1.12, 0, 0],
+  // One surface runs across the knee, ankle and instep into the planted tread.
+  const legProfiles = [
+    [0.17, 0, 0], [0.126, 0.155, 0.145], [0.062, 0.216, 0.20],
+    [-0.064, 0.227, 0.208], [-0.21, 0.217, 0.186], [-0.34, 0.193, 0.164],
+    [-0.42, 0.175, 0.153], [-0.47, 0.164, 0.145], [-0.52, 0.157, 0.143],
+    [-0.57, 0.157, 0.142], [-0.63, 0.157, 0.142], [-0.71, 0.152, 0.137],
+    [-0.80, 0.141, 0.124], [-0.879, 0.123, 0.109], [-0.934, 0.108, 0.113],
   ];
-  const legGeometry = skinGeometry(profiles.map(([y, rx, rz]) => ({ x, y: hipHeight + y, z, rx, rz })), i => {
-    const y = profiles[i][0];
-    if (y > 0) return [1, 0, smooth(y / 0.24)];
-    if (y < -0.81) return [2, 3, smooth((-y - 0.81) / 0.27)];
-    return [1, 2, smooth((-y - 0.37) / 0.30)];
-  });
-  const legSkin = bind('连续后腿', legGeometry, fur);
-
-  // The floor ring has a flat tread with rounded edges. Its endpoints are
-  // the heel-strike and push-off pivots used by the surface gait.
   const footProfiles = [
-    [0, 0, 0.07, 0.07], [0, 0.111, heel, ball], [0.012, 0.131, -0.13, 0.28],
-    [0.03, 0.148, -0.143, 0.326], [0.063, 0.162, -0.153, 0.372],
-    [0.10, 0.163, -0.157, 0.386], [0.133, 0.154, -0.152, 0.371],
-    [0.164, 0.135, -0.139, 0.329], [0.19, 0.115, -0.119, 0.253],
-    [0.211, 0.103, -0.103, 0.164], [0.237, 0.091, -0.089, 0.102],
-    [0.257, 0.058, -0.059, 0.063], [0.272, 0, 0, 0],
+    [0.211, 0.103, -0.103, 0.164], [0.19, 0.115, -0.119, 0.253],
+    [0.164, 0.135, -0.139, 0.329], [0.133, 0.154, -0.152, 0.371],
+    [0.10, 0.163, -0.157, 0.386], [0.063, 0.162, -0.153, 0.372],
+    [0.03, 0.148, -0.143, 0.326], [0.012, 0.131, -0.13, 0.28],
+    [0, 0.111, heel, ball], [0, 0, 0.07, 0.07],
   ];
-  const pawGeometry = skinGeometry(footProfiles.map(([y, rx, back, front]) => ({
-    x, y: ankleY - ankleHeight + y, z: z + (front + back) / 2, rx, rz: (front - back) / 2,
-  })), () => [3, 4, 0], true);
-  const { position, skinWeight } = pawGeometry.attributes;
-  for (let i = 0; i < position.count; i++) {
-    const toeWeight = smooth((position.getZ(i) - z - 0.18) / 0.16);
-    skinWeight.setXY(i, 1 - toeWeight, toeWeight);
-  }
-  const seam = 3 * sides * 6;
-  pawGeometry.addGroup(0, seam, 0);
-  pawGeometry.addGroup(seam, pawGeometry.index.count - seam, 1);
-  bind(`${label}掌蒙皮`, pawGeometry, [soleMaterial, fur]);
+  const rings = legProfiles.map(([y, rx, rz]) => ({ x, y: hipHeight + y, z, rx, rz }));
+  const ankleStart = rings.length;
+  for (const [y, rx, back, front] of footProfiles)
+    rings.push({
+      x, y: ankleY - ankleHeight + y, z: z + (front + back) / 2, rx, rz: (front - back) / 2,
+    });
+  const legGeometry = skinGeometry(rings, (i, depth) => {
+    if (i >= ankleStart) return [3, 4, smooth((depth - z - 0.18) / 0.16)];
+    const y = legProfiles[i][0];
+    if (y > 0) return [1, 0, smooth(y / 0.24)];
+    if (y < -0.76) return [2, 3, smooth((-y - 0.76) / 0.20)];
+    return [1, 2, smooth((-y - 0.36) / 0.32)];
+  });
+  const treadIndex = (rings.length - 4) * sides * 6;
+  legGeometry.addGroup(0, treadIndex, 0);
+  legGeometry.addGroup(treadIndex, legGeometry.index.count - treadIndex, 1);
+  const legSkin = new T.SkinnedMesh(legGeometry, [fur, soleMaterial]);
+  legSkin.userData.clothing = 'leg';
+  legSkin.name = '连续后腿';
+  legSkin.frustumCulled = false;
+  legSkin.bind(skeleton, new T.Matrix4());
+  standing.add(legSkin);
 
   const foot = group(ankle);
   foot.name = `${label}脚掌`;

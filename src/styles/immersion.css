@@ -1,0 +1,82 @@
+main {
+  --overlay-fade: .24s ease;
+}
+
+.topActions #immersionToggle {
+  display: none;
+}
+
+@media (pointer: fine) {
+  .topActions #immersionToggle {
+    display: grid;
+  }
+
+  @container flight (max-width: 430px) {
+    #flightHeader :is(.topActions button, #regionShortcut) {
+      width: 36px;
+      min-width: 36px;
+    }
+
+    #toolsMenu summary {
+      width: 38px;
+    }
+  }
+}
+
+.immersionGlyph {
+  width: 23px;
+  height: 22px;
+  background: currentColor;
+  clip-path: path('M3 4 H15 L13 6 H5 V13 L3 15 Z M20 8 V18 H10 L12 16 H18 V10 Z M2 19 L20 1 L21.5 2.5 L3.5 20.5 Z');
+}
+
+:where(.stage > :not(#view, #immersionToast), main > :not(.stage, dialog)) {
+  transition: opacity var(--overlay-fade);
+}
+
+/* Weather mist and the flight notice already animate their own opacity. */
+#mist {
+  transition: filter var(--overlay-fade);
+}
+
+.immersive :is(.stage > :not(#view, #immersionToast, #mist, #notice), main > :not(.stage, dialog)) {
+  opacity: 0;
+}
+
+.immersive :is(#mist, #notice) {
+  filter: opacity(0);
+}
+
+.immersive :is(.stage > :not(#view, #immersionToast), main > :not(.stage)) :where(*) {
+  pointer-events: none !important;
+}
+
+#immersionToast {
+  position: absolute;
+  z-index: 8;
+  top: max(22px, calc(env(safe-area-inset-top) + 12px));
+  left: 50%;
+  translate: -50% 0;
+  padding: 8px 14px;
+  border: 1px solid #b4c3ae;
+  border-radius: 9px;
+  background: #193b42ee;
+  color: #fff7e4;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--overlay-fade), visibility 0s .24s;
+}
+
+#immersionToast.visible {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main { --overlay-fade: 0s; }
+  #immersionToast { transition: none; }
+}

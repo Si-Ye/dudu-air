@@ -1,0 +1,10 @@
+#aimMarker { position:absolute; inset:0; z-index:1; pointer-events:none; color:#fff5d7; }
+#aimMarker[hidden] { display:none; }
+#aimMarker i { position:absolute; top:50%; left:50%; translate:-50% -50%; width:3px; height:3px;
+  border-radius:50%; background:currentColor; box-shadow:0 0 2px 1px #153c477a; }
+#aimMarker span { position:absolute; top:var(--aim-y,50%); left:var(--aim-x,50%); translate:-50% -50%;
+  width:var(--aim-size); height:var(--aim-size); border:2px solid currentColor; border-radius:4px;
+  mask:conic-gradient(at 6px 6px,#0000 25%,#000 0) 0 0 / calc(100% - 6px) calc(100% - 6px);
+  filter:drop-shadow(0 1px 1px #203b40); }
+#aimMarker[data-phase=idle] span { display:none; }
+#aimMarker[data-phase=locked] { color:#ffcd61; }

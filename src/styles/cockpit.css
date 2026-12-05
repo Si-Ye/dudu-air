@@ -1,255 +1,6 @@
-.gauge,
-.horizon {
-  position: relative;
-  flex: 0 1 auto;
-  aspect-ratio: 1;
-  width: min(20%, 94px);
-  border-radius: 50%;
-  border: 4px solid #132b33;
-  box-shadow:
-    0 0 0 2px #a7ad96,
-    inset 0 0 0 3px #fcf1cb;
-  overflow: hidden;
-}
-.gauge {
-  background:
-    radial-gradient(circle, #efe2b9 0 57%, transparent 59%),
-    repeating-conic-gradient(
-      from -130deg,
-      #314a4c 0deg 2deg,
-      #faebbe 2.5deg 15deg
-    );
-  color: #263d42;
-  text-align: center;
-  line-height: 1;
-}
-.gauge b,
-.gauge output,
-.gauge small,
-.horizon span {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1;
-}
-.gauge b {
-  font-size: 10px;
-  top: 17%;
-}
-.gauge output {
-  font:
-    700 clamp(12px, 1.5vw, 20px) Consolas,
-    monospace;
-  bottom: 14%;
-  background: #e8d6aa;
-  padding: 0 3px;
-  border-radius: 2px;
-}
-.gauge small {
-  bottom: 5%;
-  font: 700 7px monospace;
-}
-.gauge i {
-  position: absolute;
-  left: 49%;
-  top: 15%;
-  height: 36%;
-  width: 3px;
-  transform-origin: 50% 100%;
-  transform: rotate(var(--needle, -125deg));
-  background: #cc4b2d;
-  border-radius: 3px;
-}
-.gauge:after {
-  content: "";
-  position: absolute;
-  left: 46%;
-  top: 46%;
-  width: 8%;
-  height: 8%;
-  border-radius: 50%;
-  background: #193a43;
-}
-.horizon {
-  background: #b7dde0;
-  width: min(22%, 103px);
-}
-.rollFace {
-  position: absolute;
-  inset: -100%;
-  background: linear-gradient(
-    #78bdcf 0 49.6%,
-    #ffe6ad 49.6% 50.4%,
-    #b2865c 50.4% 100%
-  );
-  transform: rotate(var(--bank, 0deg)) translateY(var(--pitch, 0px));
-}
-.hline {
-  position: absolute;
-  left: 43%;
-  top: 41%;
-  width: 14%;
-  height: 18%;
-  border-block: 1px solid #fff4d7;
-}
-.horizon em {
-  position: absolute;
-  left: 21%;
-  right: 21%;
-  height: 4px;
-  top: 49%;
-  background: #ffc34f;
-  box-shadow: 0 1px #20343c;
-}
-.horizon em:after {
-  content: "";
-  position: absolute;
-  left: 45%;
-  top: -3px;
-  width: 7px;
-  height: 8px;
-  background: #f8b54a;
-  border: 1px solid #584f33;
-}
-.horizon span {
-  bottom: 7%;
-  color: #fff7dd;
-  font: bold 10px monospace;
-}
-.course {
-  color: #ffe5a6;
-  display: grid;
-  gap: 3px;
-  text-align: center;
-  font: 700 10px monospace;
-}
-.course output {
-  background: #10292e;
-  color: #bbebd3;
-  font:
-    700 clamp(12px, 1.6vw, 23px) Consolas,
-    monospace;
-  padding: 4px 5px;
-  border: 1px solid #7b8e81;
-  border-radius: 3px;
-}
-.course small {
-  font-size: 10px;
-}
-
-.gauge,
-.horizon {
-  max-height: 100%;
-}
-.gauge output {
-  font-size: clamp(12px, 1.8cqw, 18px);
-}
-.course output {
-  font-size: 15px;
-}
-@container flight (max-height:500px) {
-  .gauge b,
-  .gauge small {
-    font-size: 7px;
-  }
-  .course {
-    font-size: 8px;
-  }
-  .course small {
-    font-size: 8px;
-  }
-  .course output {
-    font-size: 12px;
-  }
-}
-#regionNow {
-  font-size: 12px;
-  color: #426463;
-  font-weight: 700;
-  white-space: nowrap;
-}
-#routeRead {
-  position: absolute;
-  left: var(--pad, 22px);
-  top: 153px;
-  background: #173d44ed;
-  color: #fff5da;
-  padding: 6px 9px;
-  border-radius: 6px;
-  font-size: 12px;
-  pointer-events: none;
-}
-.cockpit #routeRead {
-  top: 76px;
-}
-.inspecting #routeRead {
-  display: none;
-}
-#navDialog {
-  width: min(370px, 92vw);
-  color: var(--ink);
-  background: var(--paper);
-  border: 1px solid #70867a;
-  border-radius: 12px;
-  padding: 18px;
-}
-#navDialog::backdrop {
-  background: #163b4566;
-}
-#navDialog form {
-  float: right;
-}
-#navDialog h2 {
-  margin: 0;
-}
-#navDialog p {
-  font-size: 13px;
-  line-height: 1.5;
-}
-#navDialog button {
-  background: #fff9e8;
-  border: 1px solid #acb9a9;
-  border-radius: 6px;
-  padding: 8px;
-  color: var(--ink);
-}
-#regionChoices {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  margin-bottom: 8px;
-}
-#regionChoices button[aria-pressed="true"] {
-  background: #21584d;
-  color: white;
-}
-@container flight (max-width:580px) {
-  #regionNow {
-    font-size: 10px;
-  }
-  #routeRead {
-    top: 116px;
-    left: 12px;
-  }
-  .cockpit #routeRead {
-    top: 60px;
-  }
-}
-@container flight (max-height:520px) {
-  #routeRead {
-    top: 90px;
-    left: 12px;
-  }
-  .cockpit #routeRead {
-    top: 45px;
-  }
-}
 @container flight (max-width:360px) {
   header {
     gap: 5px;
-  }
-  #regionNow {
-    font-size: 9px;
   }
 }
 #poseSelect {
@@ -267,7 +18,7 @@
 }
 .perfLink {
   padding: 10px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
   color: var(--ink);
@@ -280,7 +31,7 @@
   border-radius: 9px;
   color: #fff6df;
   background: #17383fef;
-  font: 600 14px system-ui;
+  font: 600 0.875rem system-ui;
 }
 #perfDisplay p {
   margin: 8px 0;
@@ -299,33 +50,7 @@
     .info,
     .flightHint,
     #notice,
-    #joystick,
-    #routeRead
+    #joystick
   ) {
-  display: none !important;
-}
-#routeRead:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-#routeArrow {
-  width: 17px;
-  height: 17px;
-  flex: none;
-  border: 1px solid #d0dccc80;
-  border-radius: 50%;
-  position: relative;
-}
-#routeArrow:after {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  background: #ffcf78;
-  clip-path: polygon(50% 0, 89% 91%, 50% 74%, 11% 91%);
-  transform: rotate(var(--bearing, 0rad));
-  transition: transform 0.16s linear;
-}
-.testing #routeRead {
   display: none !important;
 }

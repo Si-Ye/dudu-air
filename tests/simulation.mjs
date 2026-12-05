@@ -1,3 +1,4 @@
+import { artifactPath } from './release-target.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +7,7 @@ import { controlsAndEffects } from './scenarios/controls-and-effects.mjs';
 import { coastAndMovement } from './scenarios/coast-and-movement.mjs';
 import { flightEnergy } from './scenarios/flight-energy.mjs';
 
-const url = new URL('../dist/dudu-flight-v11.html', import.meta.url);
+const url = new URL('../' + artifactPath, import.meta.url);
 const screenshotDir = fileURLToPath(new URL('../test-results/', import.meta.url));
 const browser = await launchBrowser();
 
@@ -58,6 +59,8 @@ try {
       const session = await context.newCDPSession(page);
       const send = (type, data) => session.send(type, data);
       await page.goto(url.href);
+      if (await page.locator('#pilotNameDialog[open]').count()) await page.locator('#pilotNameSkip').click();
+      if (await page.locator('#clubHome[open]').count()) await page.keyboard.press('Escape');
       assert.deepEqual(errors, []);
       const ev = expression => page.evaluate(expression);
       const step = count => page.evaluate(n => { window.advance(n); return window.snapState(); }, count);

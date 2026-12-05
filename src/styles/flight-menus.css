@@ -1,0 +1,262 @@
+/* The settings dialog uses the game's logical viewport, including simulated orientation. */
+:root {
+  --ui-out:cubic-bezier(.2,.72,.18,1);
+  --ui-in-out:cubic-bezier(.38,0,.18,1);
+}
+#clubSettings[open] {
+  --page-pad:clamp(24px,5vw,92px);
+  --rail:clamp(185px,23vw,340px);
+  --tab-gap:6px;
+  --tab-size:52px;
+  position:fixed;inset:0;box-sizing:border-box;margin:0;padding:0;
+  width:var(--stage-width);height:var(--stage-height);min-height:0;max-width:none;max-height:none;
+  display:grid;grid-template:"head head" auto "rail pane" minmax(0,1fr) "foot foot" auto / var(--rail) minmax(0,1fr);
+  overflow:hidden;border:0;border-radius:0;box-shadow:none;background:var(--theme-surface);color:var(--theme-text);
+  container:settings / size;
+}
+body:is(.simLandscape,.simPortrait) #clubSettings[open] {inset:50% auto auto 50%;transform:translate(-50%,-50%) rotate(var(--stage-turn));overflow:hidden;}
+#clubSettings .settingsHeader {
+  grid-area:head;position:static;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:calc(var(--stage-safe-top) + clamp(16px,3.6vh,48px)) max(var(--page-pad),var(--stage-safe-right)) clamp(16px,3vh,36px) max(var(--page-pad),var(--stage-safe-left));
+  margin:0;border-bottom:1px solid var(--theme-border);background:var(--theme-surface);
+}
+#clubSettings #settingsTitle {margin:0;font:750 calc(clamp(26px,3.4vw,48px) * var(--ui-text-scale,1))/1.12 var(--deck-font);letter-spacing:-.035em;}
+#clubSettings .settingsHeadTools {display:flex;align-items:center;gap:20px;}
+#clubSettings #settingsDevice {font-size:0.8125rem;color:var(--theme-muted);margin:0;}
+#clubSettings .settingsHeader .settingsBack {flex:none;white-space:nowrap;width:auto;max-width:none;height:auto;line-height:1.3;display:inline-flex;gap:9px;align-items:center;justify-content:center;padding:8px 14px;min-width:76px;min-height:38px;font-size:0.875rem;background:var(--theme-subtle);}
+.settingsBack i {display:inline-block;width:8px;height:8px;border:solid currentColor;border-width:0 0 1.8px 1.8px;transform:rotate(45deg);}
+#clubSettings .settingsTabs {
+  grid-area:rail;position:relative;display:flex;flex-flow:column nowrap;align-items:stretch;align-self:stretch;
+  --rail-inset:clamp(12px,2vw,38px);--rail-top:clamp(18px,4vh,46px);
+  gap:var(--tab-gap);margin:0;padding:var(--rail-top) var(--rail-inset) 0 max(var(--rail-inset),var(--stage-safe-left));
+  border:0;border-right:1px solid var(--theme-border);border-radius:0;background:var(--deck-recess);isolation:isolate;overflow-y:auto;
+}
+#clubSettings .settingsTabs::before {
+  content:"";position:absolute;inset:var(--rail-top) var(--rail-inset) auto max(var(--rail-inset),var(--stage-safe-left));
+  height:var(--tab-size);box-sizing:border-box;border-left:3px solid var(--theme-primary);border-radius:5px;
+  background:var(--theme-tint);transform:translateY(calc(var(--tab-index,0) * (var(--tab-size) + var(--tab-gap))));
+  transition:transform 220ms var(--ui-out);pointer-events:none;z-index:-1;
+}
+#clubSettings .settingsTabs button {
+  display:flex;align-items:center;justify-content:flex-start;flex:0 0 var(--tab-size);gap:12px;margin:0;
+  box-sizing:border-box;height:var(--tab-size);min-height:0;min-width:0;padding:0 clamp(12px,1.8vw,28px);
+  background:transparent;color:var(--theme-muted);border:0;box-shadow:none;text-align:left;font:600 1rem/1.3 var(--deck-font);
+}
+#clubSettings .settingsTabs button[aria-selected=true] {background:transparent;color:var(--theme-on-tint);border:0;box-shadow:none;}
+#clubSettings .settingsTabs svg {width:21px;height:21px;flex:none;}
+#clubSettings .settingsGroups {
+  grid-area:pane;display:block;overflow:auto;overscroll-behavior:contain;min-width:0;min-height:0;
+  padding:clamp(22px,4.5vh,55px) max(var(--page-pad),var(--stage-safe-right)) 26px var(--page-pad);scrollbar-gutter:stable;
+}
+#clubSettings .settingsSection {--option-size:0.9375rem;margin:0;padding:0;max-width:920px;}
+#clubSettings .settingsSection:not([hidden]) {animation:panel-reveal 180ms var(--ui-out) both;}
+#clubSettings .settingsSection h3 {font:710 calc(clamp(22px,2.35vw,36px) * var(--ui-text-scale,1))/1.25 var(--deck-font);letter-spacing:-.03em;margin:0 0 clamp(16px,3.15vh,34px);}
+#clubSettings .settingsSection label {min-width:0;min-height:58px;gap:16px;align-items:center;font-size:var(--option-size);grid-template-columns:minmax(0,1fr) minmax(65px,.95fr) 3.2em;}
+#clubSettings .settingsSection label:has(select),#clubSettings .settingsSection label:has(input[type=checkbox]) {grid-template-columns:minmax(0,1fr) minmax(72px,1fr);}
+#clubSettings select {height:40px;min-height:38px;width:100%;min-width:0;justify-self:end;max-width:335px;padding:6px 12px;font:500 0.875rem var(--deck-font);}
+#clubSettings .settingsSection label span {font-variant-numeric:tabular-nums;}
+#clubSettings .scenePicker {margin:0 0 18px;}
+#clubSettings .scenePicker legend {padding:0 0 12px;font:600 0.875rem var(--deck-font);color:var(--theme-muted);}
+:is(#sceneChoices,#themeChoices) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.2vw,18px);}
+#clubSettings :is(#sceneChoices,#themeChoices) label {
+  min-height:0;display:grid;grid-template:clamp(78px,12vw,170px) auto / minmax(0,1fr);
+  border:1px solid var(--theme-border);border-radius:8px;gap:0;background:var(--theme-surface);align-items:stretch;
+}
+#clubSettings :is(#sceneChoices,#themeChoices) label:has(:checked) {border-color:var(--theme-primary);box-shadow:inset 0 -2px var(--theme-primary);}
+#clubSettings :is(#sceneChoices,#themeChoices) span {padding:12px 32px 13px 13px;font:650 0.875rem var(--deck-font);color:var(--theme-text);text-align:left;}
+#clubSettings :is(#sceneChoices,#themeChoices) input {bottom:12px;right:10px;width:16px;height:16px;}
+.scenePreview { display:block; width:100%; height:100%; background:var(--theme-stage) var(--sunset-preview) center/cover no-repeat; }
+#clubSettings #themeChoices {grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr));max-width:100%;}
+.themePreview {
+  display:grid; align-content:center; min-width:0; min-height:0;
+  padding:clamp(5px,1.3vw,17px); font-style:normal;
+  background:linear-gradient(120deg,var(--theme-art),var(--theme-stage));
+}
+.themePreview > b {
+  display:flex; align-items:center; padding:5px 6px; background:var(--theme-surface); color:var(--theme-text);
+  border-radius:5px 5px 0 0; font:850 calc(clamp(10px,1.1vw,17px) * var(--ui-text-scale,1))/1.1 var(--deck-font);
+  border-bottom:1px solid var(--theme-border); letter-spacing:-.04em; white-space:nowrap;
+}
+.themePreview > b :is(svg,i) {color:var(--theme-primary);}
+.themePreview > b svg {width:1em;height:1em;flex:none;fill:currentColor;margin-inline-end:4px;}
+.themePreview .previewMenu {
+  display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+  gap:3px; padding:4px; background:var(--theme-surface); border-radius:0 0 5px 5px;
+}
+.themePreview .previewMenu em {overflow:hidden;text-align:center;white-space:nowrap;padding:2px 1px;font:600 0.5625rem/1.2 var(--deck-font);border-radius:2px;
+  background:var(--theme-subtle); color:var(--theme-text);}
+.themePreview .previewMenu em:last-child {background:var(--theme-selected);color:var(--theme-on-selected);}
+@container settings (max-width:650px) {
+  #clubSettings #themeChoices {gap:8px;}
+  #clubSettings .themePreview {padding:5px;}
+}
+input[value=hangar] + .scenePreview { background-image:var(--hangar-preview); }
+#clubSettings :is(#qualityRead,#lightingRead) {margin:8px 0 12px;line-height:1.55;font-size:0.8125rem;}
+#clubSettings footer {
+  grid-area:foot;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px;margin:0;
+  padding:12px max(var(--page-pad),var(--stage-safe-right)) calc(12px + var(--stage-safe-bottom)) max(var(--page-pad),var(--stage-safe-left));
+  background:var(--theme-surface);border-top:1px solid var(--theme-border);
+}
+#clubSettings footer button {min-height:36px;padding:6px 14px;font-size:0.8125rem;color:var(--theme-text);}
+#settingsStatus {font:500 0.8125rem/1.4 var(--deck-font);color:var(--theme-muted);}
+#clubSettings .settingsSection input[type=range] {appearance:none;height:5px;min-width:0;border:none;border-radius:6px;background:linear-gradient(to right,var(--theme-primary) var(--level,50%),var(--theme-border) var(--level,50%));cursor:pointer;}
+#clubSettings input[type=range]::-webkit-slider-thumb {appearance:none;width:17px;height:17px;background:var(--theme-primary);border:2px solid var(--theme-surface);border-radius:50%;box-shadow:0 0 0 1px var(--theme-primary);transition:scale 130ms var(--ui-out);}
+#clubSettings input[type=range]:active::-webkit-slider-thumb {scale:1.18;}
+#clubSettings label:has(input[type=range]:active)>span {color:var(--theme-primary);}
+#clubSettings input[type=checkbox] {appearance:none;position:relative;justify-self:end;width:37px;height:22px;min-height:0;padding:0;border:1px solid var(--theme-muted);border-radius:15px;background:var(--theme-subtle);cursor:pointer;}
+#clubSettings input[type=checkbox]::before {content:"";display:block;position:absolute;inset:3px auto auto 3px;width:14px;height:14px;border-radius:50%;background:var(--theme-muted);transition:transform 170ms var(--ui-out),background-color 130ms;}
+#clubSettings input[type=checkbox]:checked {background:var(--theme-primary);border-color:var(--theme-primary);}
+#clubSettings input[type=checkbox]:checked::before {transform:translateX(15px);background:var(--theme-on-primary);}
+@container settings (max-width:650px) {
+  #clubSettings .settingsHeader {padding:calc(14px + var(--stage-safe-top)) 16px 14px;}
+  #clubSettings .settingsTabs {--rail-inset:5px;--rail-top:14px;}
+  #clubSettings .settingsTabs button {flex-direction:column;justify-content:center;gap:3px;padding:4px 2px;font-size:0.75rem;}
+  #clubSettings .settingsGroups {padding:19px max(12px,var(--stage-safe-right)) 14px 13px;scrollbar-gutter:auto;}
+  #clubSettings .settingsSection {--option-size:0.875rem;}
+  #clubSettings .settingsSection label {gap:6px;grid-template-columns:minmax(60px,1fr) minmax(38px,.7fr) 3em;}
+  #clubSettings .settingsSection label:has(select),#clubSettings .settingsSection label:has(input[type=checkbox]) {grid-template-columns:minmax(0,1fr) minmax(66px,1.1fr);}
+  #clubSettings :is(#sceneChoices,#themeChoices) label {grid-template-rows:68px auto;}
+  #clubSettings :is(#sceneChoices,#themeChoices) span {font-size:0.75rem;padding:9px 18px 9px 5px;}
+  #clubSettings :is(#sceneChoices,#themeChoices) input {width:12px;height:12px;right:4px;bottom:10px;}
+  #clubSettings footer {padding:9px 13px calc(9px + var(--stage-safe-bottom));}
+  #clubSettings #settingsDevice {font-size:0.75rem;}
+}
+@media(max-width:650px){body:not(.simLandscape) #clubSettings[open]{--rail:66px;}}
+body.simPortrait #clubSettings[open]{--rail:66px;}
+@container settings (max-height:520px) {
+  #clubSettings .settingsHeader {padding-block:calc(6px + var(--stage-safe-top)) 6px;}
+  #clubSettings #settingsTitle {font-size:1.5625rem;}
+  #clubSettings .settingsTabs {--rail-top:9px;--tab-size:36px;--tab-gap:3px;}
+  #clubSettings .settingsGroups {padding-top:12px;}
+  #clubSettings .settingsSection h3 {font-size:1.3125rem;margin-bottom:9px;}
+  #clubSettings .settingsSection label {min-height:43px;}
+  #clubSettings :is(#sceneChoices,#themeChoices) label {grid-template-rows:68px auto;}
+  #clubSettings .themePreview {padding:5px 8px;}
+  #clubSettings footer {padding-block:4px calc(4px + var(--stage-safe-bottom));}
+}
+
+#clubSettings .settingsSection label.settingRow {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(55px,32%) minmax(3.4em,max-content);
+  align-items:center;
+  gap:clamp(5px,1.4vw,17px);
+}
+#clubSettings .settingsSection label.settingRow:has(input[type=checkbox]) {
+  grid-template-columns:minmax(0,1fr) auto;
+}
+#clubSettings .settingRow > :is(.settingRowTitle,.settingRowValue,input) {align-self:center;}
+#clubSettings .settingsSection .settingRow .settingRowTitle {min-width:0;overflow-wrap:anywhere;justify-self:start;text-align:left;}
+#clubSettings .settingRowValue {justify-self:end;white-space:nowrap;}
+#clubSettings .settingRow > input {margin:0;}
+#clubSettings .settingRow > input[type=range] {width:100%;}
+
+/* A room browser keeps live sessions, direct join and the host form distinct. */
+#clubPanel[data-view=lobby] {
+  --stage-dialog-width:1000px;
+  width:min(1000px,calc(var(--stage-width) - 48px));max-height:calc(var(--stage-height) - 44px);
+  padding:clamp(18px,3.6vw,46px);border-radius:13px;background:var(--theme-surface);
+}
+#clubPanel[data-view=lobby] .club-panel-head {padding-bottom:19px;}
+#clubPanel[data-view=lobby] #clubPanelTitle {font-size:calc(clamp(28px,3vw,41px) * var(--ui-text-scale,1));letter-spacing:-.035em;}
+#clubPanel[data-view=lobby] #clubPanelStatus {display:flex;align-items:center;gap:7px;margin:0 0 7px;}
+#clubPanel[data-view=lobby] #clubPanelStatus::before {content:"";width:7px;height:7px;border-radius:50%;background:var(--theme-muted);}
+#clubPanel[data-connection=connected] #clubPanelStatus::before {background:light-dark(#24715c,#87dfc4);}
+#clubPanel[data-view=lobby] .club-connection {padding:13px 16px;border:0;border-left:3px solid var(--theme-border);border-radius:4px;background:var(--deck-recess);}
+#clubPanel[data-view=lobby] .club-connect-form {grid-template-columns:minmax(85px,.6fr) minmax(120px,2fr) auto;}
+#clubPanel .club-connect-form label[hidden]+label {grid-column:1 / 3;}
+#clubPanel .club-identity {display:flex;align-items:end;gap:12px;}
+#clubPanel .club-identity label {flex:1;max-width:290px;}
+#clubPanel[data-view] button.club-primary:not(:disabled) {background:var(--theme-primary);border-color:var(--theme-primary);color:var(--theme-on-primary);}
+#clubPanel[data-view] button.club-primary:not(:disabled):hover {background:color-mix(in srgb,var(--theme-primary) 92%,var(--theme-text));}
+#clubPanel[data-view=lobby][data-connection=connected] #clubConnectButton {background:var(--theme-subtle);border-color:var(--theme-border);color:var(--theme-text);}
+#clubPanel[data-view=lobby] #clubCreate:not([open]) summary {border-color:color-mix(in srgb,var(--theme-primary) 54%,var(--theme-border));color:var(--theme-primary);}
+#clubPanel .lobbyDesk {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(220px,.8fr);gap:clamp(16px,2.3vw,32px);align-items:start;}
+#clubPanel .lobbyTools {min-width:0;display:flex;flex-direction:column;gap:12px;}
+#clubPanel .club-rooms {padding:0;border:0;min-width:0;}
+#clubPanel .club-section-head {margin:0 0 10px;min-height:36px;}
+#clubPanel :is(.club-section-head,.lobbyTools) h3 {font-size:1.1875rem;font-weight:720;line-height:1.3;margin:0;letter-spacing:-.025em;}
+#clubRoomCount {font:600 0.8125rem var(--deck-digits);color:var(--theme-muted);vertical-align:middle;}
+#clubPanel .club-room-list {display:grid;align-content:start;gap:7px;max-height:330px;overflow:auto;padding:2px;border:0;background:transparent;}
+#clubPanel .club-room-entry {display:grid;grid-template-columns:33px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:13px 11px;background:var(--theme-surface);border:1px solid var(--theme-border);border-radius:6px;}
+#clubPanel .roomWing {width:29px;height:25px;position:relative;border-radius:3px;background:var(--theme-tint);}
+.roomWing::after {content:"";position:absolute;inset:6px 4px;background:var(--theme-selected);clip-path:polygon(0 54%,58% 0,100% 0,40% 93%,34% 61%);}
+.roomIdentity {min-width:0;}
+.roomIdentity b {overflow-wrap:anywhere;font-size:0.9375rem;}
+#clubPanel .roomIdentity small {margin-top:4px;font-size:0.75rem;line-height:1.4;}
+.roomSeats {color:var(--theme-muted);white-space:nowrap;font:600 0.8125rem var(--deck-digits);}
+#clubPanel .roomEmpty {padding:clamp(26px,4vw,58px) 18px;margin:0;border-top:1px solid var(--theme-border);border-bottom:1px solid var(--theme-border);line-height:1.65;color:var(--theme-muted);font-size:0.875rem;}
+#clubPanel #clubJoin {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:17px;border:1px solid var(--theme-border);border-radius:7px;background:var(--deck-recess);}
+#clubPanel #clubJoin h3 {font-size:1.0625rem;}
+#clubPanel #clubJoin input[name=roomId] {font-family:var(--deck-digits),var(--deck-font);letter-spacing:.08em;}
+#clubPanel #clubCreate {border:0;padding:0;background:none;border-radius:0;}
+#clubPanel #clubCreate summary {display:flex;align-items:center;justify-content:space-between;list-style:none;padding:12px 16px;border:1px solid var(--theme-border);border-radius:6px;background:var(--theme-subtle);}
+#clubCreate summary::-webkit-details-marker {display:none;}
+#clubPanel #clubCreate summary::after {content:"+";font:400 1.25rem/1 var(--deck-font);border:0;transform:none;}
+#clubPanel #clubCreate .browseLabel,#clubPanel #clubCreate[open] .createLabel {display:none;}
+#clubPanel #clubCreate[open] .browseLabel {display:inline;}
+#clubPanel #clubCreate[open] summary {min-height:32px;justify-content:flex-start;gap:0;padding:4px 2px;width:max-content;max-width:100%;background:transparent;border-color:transparent;color:var(--theme-muted);font-size:0.8125rem;}
+#clubPanel #clubCreate[open] summary::after {display:none;}
+#clubPanel #clubCreate[open] summary::before {content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 0 1.5px 1.5px;transform:rotate(45deg);margin-right:6px;}
+#clubPanel .lobbyDesk:has(#clubCreate[open]) {display:block;}
+#clubPanel:has(#clubCreate[open]) :is(#clubRooms,#clubJoin,.club-connection,.club-identity) {display:none;}
+#clubPanel #clubCreateForm {grid-template-columns:repeat(2,minmax(0,1fr));max-width:750px;padding:12px 0 0;gap:15px 26px;margin:auto;}
+#clubPanel #clubCreateForm h3 {font-size:1.6875rem;margin:0 0 6px;}
+#clubPanel #clubCreateForm>button {margin-top:7px;justify-self:end;min-width:165px;}
+#clubPanel[data-view=lobby]:not([data-entry=rooms]) {--stage-dialog-width:660px;width:min(660px,calc(var(--stage-width) - 28px));}
+#clubPanel[data-view=lobby]:not([data-entry=rooms]) .lobbyDesk {display:block;}
+#clubPanel[data-view=lobby]:not([data-entry=rooms]) #clubJoin h3 {display:none;}
+#clubPanel[data-view=lobby]:not([data-entry=rooms]) #clubJoin {padding:0;border:0;background:none;}
+#clubPanel[data-entry=public-entry] .club-connect-form,#clubPanel[data-entry=lan-entry] .club-connect-form {display:flex;flex-wrap:wrap;align-items:end;}
+#clubPanel[data-entry=lan-entry] #clubEndpointField {flex:1 1 200px;}
+@container club-dialog (max-width:620px) {
+  #clubPanel .lobbyDesk {grid-template-columns:minmax(0,1fr);}
+  #clubPanel .lobbyTools {display:grid;grid-template-columns:minmax(0,1fr);}
+  #clubPanel #clubJoin {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  #clubPanel #clubJoin :is(h3,button) {grid-column:1/-1;}
+  #clubPanel .club-room-entry {gap:7px;}
+}
+@media(max-width:530px){#clubPanel[data-view=lobby]{width:calc(var(--stage-width) - 18px);max-height:calc(var(--stage-height) - 18px);padding:17px;}}
+@container club-dialog (max-width:380px){
+  #clubPanel[data-view=lobby] .club-connect-form {grid-template-columns:minmax(0,1fr) auto;}
+  #clubPanel .club-connect-form label:first-child {grid-column:1/-1;}
+  #clubPanel .club-connect-form #clubEndpointField {grid-column:1;}
+  #clubPanel .club-room-entry {grid-template-columns:minmax(0,1fr) auto auto;}
+  #clubPanel .roomWing {display:none;}
+  #clubPanel #clubCreateForm {gap:12px 10px;}
+}
+@supports (transition-behavior:allow-discrete) {
+  :is(#clubPanel,#navDialog,#guide,#clubAbout,.pilotDialog,#clubSettings,#stuntWheel):not([open]) {
+    opacity:0;pointer-events:none;
+    transition:opacity 115ms ease-in,display 115ms allow-discrete,overlay 115ms allow-discrete;
+  }
+  :is(#clubPanel,#navDialog,#guide,#clubAbout,.pilotDialog,#clubSettings,#stuntWheel):not([open])::backdrop {
+    opacity:0;pointer-events:none;transition:opacity 115ms ease-in,display 115ms allow-discrete,overlay 115ms allow-discrete;
+  }
+}
+/* Direct manipulation stays immediate. Animate the feedback around the control. */
+@keyframes panel-reveal {from{opacity:0;translate:0 5px;}to{opacity:1;translate:0 0;}}
+@keyframes interface-in {from{opacity:0;}to{opacity:1;}}
+:where(dialog:not(#clubHome),#flightHeader,#clubHud,#modelBar,#photoUI,.commands,.hudRail,#toolsMenu)
+  :is(button,a[href],select,input,summary,[role=tab],label:has(input[type=radio])) {
+  transition:background-color 140ms var(--ui-out),color 130ms,border-color 145ms,box-shadow 150ms,scale 155ms var(--ui-out);
+}
+@media (hover:hover) and (pointer:fine) {
+  :where(dialog:not(#clubHome),#flightHeader,#modelBar,#photoUI,#clubHud,#toolsMenu) :is(button:not(:disabled),summary,a[href]):hover {scale:1.025;}
+  #clubSettings .settingsTabs button:hover {background:color-mix(in srgb,var(--theme-tint) 48%,transparent);scale:1;}
+  #clubSettings :is(#sceneChoices,#themeChoices) label:hover {border-color:var(--theme-primary);}
+  #clubPanel .club-room-entry:has(button:hover) {border-color:var(--theme-primary);}
+}
+:where(dialog:not(#clubHome),#flightHeader,#modelBar,#photoUI,#toolsMenu,#clubHud) :is(button:not(:disabled),summary,a[href]):active {scale:.978;}
+:where(dialog:not(#clubHome),#flightHeader,#clubHud,#modelBar,#photoUI,#toolsMenu) :is(button,a,select,input,summary):focus-visible {outline:2px solid var(--theme-focus);outline-offset:2px;}
+:is(#clubPanel,#navDialog,#guide,#clubAbout,.pilotDialog,#clubSettings,#stuntWheel)[open] {animation:interface-in 170ms var(--ui-out);}
+:is(#clubPanel,#navDialog,#guide,#clubAbout,.pilotDialog,#clubSettings,#stuntWheel)[open]::backdrop {animation:interface-in 160ms ease-out;}
+#clubCreate[open] #clubCreateForm,#clubEdit[open] form,#toolsMenu[open] .headerBtns,#clubPanelBody>.club-room-banner,#clubRoomsList>.club-room-entry {animation:panel-reveal 200ms var(--ui-out);}
+#clubPanelBody .club-room-entry,#clubSettings :is(#sceneChoices,#themeChoices) label {transition:border-color 150ms,box-shadow 150ms;}
+@media(prefers-reduced-motion:reduce) {
+  :is(dialog,#flightHeader,#toolsMenu,#clubHud,#modelBar,#photoUI,#stuntWheel,.hudRail,.commands),
+  :is(dialog,#flightHeader,#toolsMenu,#clubHud,#modelBar,#photoUI,#stuntWheel,.hudRail,.commands) *,
+  :is(dialog,#flightHeader,#toolsMenu,#clubHud,#modelBar,#photoUI,#stuntWheel,.hudRail,.commands) *::before,
+  :is(dialog,#flightHeader,#toolsMenu,#clubHud,#modelBar,#photoUI,#stuntWheel,.hudRail,.commands) *::after,
+  dialog::backdrop {animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important;}
+  :where(dialog:not(#clubHome),#flightHeader,#modelBar,#photoUI,#toolsMenu,#clubHud) :is(button,summary,a):is(:hover,:active) {scale:1;}
+}

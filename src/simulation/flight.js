@@ -10,18 +10,23 @@ import {
   worldUp,
 } from './flight-context.js';
 import { fire, rig } from '../models/aircraft.js';
-import { flightState, rescueState } from '../state/session.js';
-import { TAU, V, clamp, damp, smooth, unit } from '../core/math.js';
+import { flightState, navigationState, rescueState } from '../state/session.js';
+import { V, angle, clamp, damp, smooth } from '../core/math.js';
 import { actDrift, airWind, windAt, windWork } from '../world/wind.js';
-import { buzz, feedback, tone } from '../ui/feedback.js';
+import { buzz, feedback, playSound } from '../ui/feedback.js';
 import { refresh } from '../ui/instruments.js';
 import * as T from 'three';
 import { horizontalInput, verticalInput } from '../ui/joystick.js';
 import { placeMap } from '../world/harbors.js';
-import { beforeP, beforeQ, contact } from '../world/collision.js';
+import { beforeP, beforeQ, contact, terrainAt } from '../world/collision.js';
 import { rescue } from '../models/parachutist.js';
 import { beginImpact } from '../effects/impact.js';
-import { cruise } from './tuning.js';
+import { Autopilot } from './autopilot.js';
+import { autopilotElevation } from './autopilot-world.js';
+import { sampleAct } from '../club/shared/stunts.js';
+import { CRUISE as cruise, nextAirspeed, rotateManual, updateThrottle } from '../club/shared/flight.js';
+import { padInput } from '../state/gamepad.js';
+import { clubActive } from '../club/client/mode.js';
 
 function captureAttitude() {
   forwardVec.copy(forward).applyQuaternion(rig.quaternion);
@@ -34,16 +39,22 @@ function captureAttitude() {
 }
 
 function beginAct(i, automatic = false) {
-  if (!airborne()) return;
+  if (clubActive() || !airborne() || (!automatic && flightState.mode === 'autopilot')) return;
+  const continuingShow = automatic && flightState.mode === 'auto';
   captureAttitude();
   origin.copy(rig.position);
   actDrift.set(0, 0, 0);
-  flightState.startPitch = flightState.pitch;
-  flightState.startBank = flightState.bank;
+  flightState.startPitch = continuingShow ? 0 : flightState.pitch;
+  flightState.startBank = continuingShow ? 0 : flightState.bank;
   flightState.startHeading = flightState.heading;
+  if (automatic) {
+    showAltitude = origin.y;
+    previewDelay = 0;
+    if (!continuingShow) showClimb = 0;
+  }
   if (!automatic) {
     feedback(names[i]);
-    tone(330, 510, 0.1, 'triangle');
+    playSound('stunt');
     buzz(15);
   }
   flightState.act = i;
@@ -53,136 +64,178 @@ function beginAct(i, automatic = false) {
 }
 
 function takeControl() {
-  if (!airborne() || flightState.mode === 'manual') return;
+  if (clubActive() || !airborne() || flightState.mode === 'manual') return;
   captureAttitude();
   flightState.rollRate = flightState.pitchRate = 0;
   flightState.mode = 'manual';
   refresh();
 }
 
-function poseAct() {
-  const u = clamp(flightState.tAct / durations[flightState.act], 0, 1),
-    L = cruise * durations[flightState.act],
-    env = Math.sin(u * Math.PI) ** 2;
-  const residual = 1 - smooth(u / 0.16);
-  let x = L * u,
+const autopilot = new Autopilot();
+const previousManualPose = new T.Euler(0, 0, 0, 'YZX');
+let manualSampleTime = -Infinity;
+
+function engageAutopilot() {
+  if (clubActive() || !flightState.playing || !airborne()) return;
+  captureAttitude();
+  let angularVelocity;
+  if (flightState.mode === 'manual' && manualSampleTime === flightState.clock) {
+    // Carry the actual airframe motion across the mode change. At a nearly
+    // vertical attitude the yaw/roll Euler channels cannot be measured reliably.
+    const { heading, pitch, bank } = flightState;
+    const vertical = Math.abs(Math.cos(pitch)) < .12;
+    angularVelocity = {
+      yaw: vertical ? 0 : clamp(angle(heading - previousManualPose.y) / lastFlightDt, -2.4, 2.4),
+      pitch: clamp(angle(pitch - previousManualPose.z) / lastFlightDt, -.95, .95),
+      roll: vertical ? 0 : clamp(angle(bank - previousManualPose.x) / lastFlightDt, -1.85, 1.85),
+    };
+  }
+  autopilot.engage(rig.position, flightState.heading, angularVelocity);
+  navigationState.arrived = null;
+  flightState.mode = 'autopilot';
+  refresh();
+}
+
+function flyAutopilot(dt) {
+  autopilot.step(flightState, rig.position, flightState.airspeed, airWind, dt,
+    navigationState.destination, autopilotElevation);
+  navigationState.arrived = autopilot.arrived;
+  rig.rotation.set(flightState.bank, flightState.heading, flightState.pitch, 'YZX');
+  forwardVec.copy(forward).applyQuaternion(rig.quaternion);
+  rig.position.addScaledVector(forwardVec, flightState.airspeed * dt).addScaledVector(airWind, dt);
+}
+
+const actPose = {}, previewPose = {};
+const showCruiseAltitude = 33;
+let showAltitude = showCruiseAltitude,
+  showClimb = 0,
+  previewDelay = 0,
+  previewAltitude = showCruiseAltitude;
+
+function showClearance(pace) {
+  const interval = .45;
+  let act = flightState.act,
+    time = flightState.tAct,
+    x = origin.x + actDrift.x,
+    z = origin.z + actDrift.z,
     y = 0,
-    z = 0,
-    roll = flightState.startBank * residual,
-    tilt = flightState.startPitch * residual,
-    yaw = 0;
-  if (flightState.act === 0) {
-    const a = TAU * smooth(unit(u, 0.1, 0.89));
-    z = 2.65 * Math.sin(a);
-    y = 2.65 * (1 - Math.cos(a));
-    roll -= a;
-    tilt += 0.13 * Math.sin(a);
-    yaw -= 0.12 * Math.cos(a) * env;
+    cos = Math.cos(flightState.startHeading),
+    sin = Math.sin(flightState.startHeading),
+    altitude = showCruiseAltitude;
+
+  // Sample the coming manoeuvres, including the reversal and rise of the half loop.
+  for (let ahead = 0; ahead <= 26; ahead += interval) {
+    while (time > durations[act]) {
+      sampleAct(act, 1, cruise, previewPose);
+      x += previewPose.x * cos + previewPose.z * sin;
+      z += previewPose.z * cos - previewPose.x * sin;
+      y += previewPose.y;
+      time -= durations[act];
+      if (act === 3) {
+        cos = -cos;
+        sin = -sin;
+      }
+      act = (act + 1) % durations.length;
+    }
+    sampleAct(act, time / durations[act], cruise, previewPose);
+    const px = x + previewPose.x * cos + previewPose.z * sin + airWind.x * ahead,
+      pz = z + previewPose.z * cos - previewPose.x * sin + airWind.z * ahead,
+      margin = 8 + ahead * .38,
+      terrain = Math.max(
+        terrainAt(px, pz, true),
+        terrainAt(px - margin, pz, true),
+        terrainAt(px + margin, pz, true),
+        terrainAt(px, pz - margin, true),
+        terrainAt(px, pz + margin, true),
+      );
+    altitude = Math.max(altitude, terrain + 12 - y - previewPose.y - Math.max(0, ahead - .65) * 4.4 * pace);
+    time += interval * pace;
   }
-  if (flightState.act === 1) {
-    const a = TAU * unit(u, 0.12, 0.86),
-      r = (L * 0.74) / TAU;
-    x = L * Math.min(0.12, u) + r * Math.sin(a) + L * Math.max(0, u - 0.86);
-    y = r * (1 - Math.cos(a));
-    tilt += a;
+  return altitude;
+}
+
+function guideShow(dt) {
+  const pace = Math.max(flightState.airspeed / cruise, flightState.mult);
+  previewDelay -= dt;
+  if (previewDelay <= 0) {
+    previewDelay = .18;
+    previewAltitude = showClearance(pace);
   }
-  if (flightState.act === 2) {
-    const hold = smooth(unit(u, 0.09, 0.31)) * (1 - smooth(unit(u, 0.69, 0.91)));
-    roll += 1.54 * hold;
-    z = 3.8 * env;
-    y = 1.7 * env;
-    yaw -= 0.13 * Math.sin(TAU * u);
-    tilt += 0.045 * hold;
-  }
-  if (flightState.act === 3) {
-    const a = Math.PI * unit(u, 0.12, 0.64),
-      r = (L * 0.52) / Math.PI;
-    x = L * Math.min(0.12, u) + r * Math.sin(a) - L * Math.max(0, u - 0.64);
-    y = r * (1 - Math.cos(a));
-    tilt += a;
-    roll += Math.PI * smooth(unit(u, 0.64, 0.91));
-  }
-  if (flightState.act === 4) {
-    const q = 4 * unit(u, 0.1, 0.9),
-      step = Math.floor(q);
-    roll -= ((step + smooth(unit(q - step, 0, 0.49))) * Math.PI) / 2;
-    y = 1.6 * env;
-    if (flightState.mode === 'auto') y -= Math.max(0, origin.y - 33) * smooth(u);
-  }
-  if (flightState.act === 5) {
-    const q = 2 * unit(u, 0.09, 0.91),
-      side = q < 1 ? 1 : -1,
-      a = TAU * (q < 1 ? q : q - 1),
-      r = (L * 0.82) / (2 * TAU);
-    x = L * Math.min(0.09, u) + r * Math.sin(a) + L * Math.max(0, u - 0.91);
-    z = side * r * (1 - Math.cos(a));
-    yaw = -side * a;
-    roll += side * 0.9 * Math.pow(Math.sin(a / 2), 2);
-    y = 1.6 * env;
-  }
+  const climb = clamp((previewAltitude - showAltitude) * 1.25, -4.8, 11.8 * pace);
+  showClimb = damp(showClimb, climb, 2, dt);
+  showAltitude += showClimb * dt;
+}
+
+function poseAct() {
+  const automatic = flightState.mode === 'auto',
+    u = flightState.tAct / durations[flightState.act],
+    residual = 1 - smooth(u / 0.16);
+  sampleAct(flightState.act, u, cruise, actPose);
+  const { x, y, z, roll, tilt, yaw } = actPose;
+  const pitch = flightState.startPitch * residual + tilt,
+    climbPitch = automatic ? Math.atan2(showClimb * Math.cos(tilt), flightState.airspeed) : 0;
   rig.position.set(
     origin.x + x * Math.cos(flightState.startHeading) + z * Math.sin(flightState.startHeading),
-    origin.y + y,
+    (automatic ? showAltitude : origin.y) + y,
     origin.z - x * Math.sin(flightState.startHeading) + z * Math.cos(flightState.startHeading),
   );
-  rig.rotation.set(roll, flightState.startHeading + yaw, tilt, 'YZX');
+  rig.rotation.set(flightState.startBank * residual + roll, flightState.startHeading + yaw, pitch + climbPitch, 'YZX');
 }
 
 // The jet's local axes are +X forward, +Y up and +Z starboard.
 // Stick deflection controls angular rate. Recentring damps the rates,
 // while an established bank continues to redirect the flight path.
-const planeUp = V(),
-  pathAxis = V(),
-  pathRotation = new T.Quaternion();
+const manualState = {};
 
 function flyWithStick(dt) {
-  const rollCommand = horizontalInput(),
-    pull = -verticalInput();
-  // A softer response near centre makes small corrections easier on glass.
-  const response = (x) => x * (0.58 + 0.42 * x * x);
-  flightState.rollRate = damp(flightState.rollRate, response(rollCommand) * 1.76, 6.8, dt);
-  flightState.pitchRate = damp(flightState.pitchRate, response(pull) * 0.83, 5.9, dt);
-  rig.rotateOnAxis(forward, flightState.rollRate * dt);
-  rig.rotateOnAxis(localRight, flightState.pitchRate * dt);
-  const attitude = rig.quaternion;
-  forwardVec.copy(forward).applyQuaternion(attitude);
-  planeUp.copy(worldUp).applyQuaternion(attitude);
-  // One-g trim at cruise. Project the difference between lift and gravity
-  // perpendicular to the flight path. Rolling alone cannot command yaw.
-  pathAxis.crossVectors(forwardVec, planeUp.sub(worldUp));
-  const magnitude = pathAxis.length();
-  if (magnitude > 1e-6) {
-    pathRotation.setFromAxisAngle(
-      pathAxis.multiplyScalar(1 / magnitude),
-      (magnitude * 0.18 * dt) / flightState.mult,
-    );
-    attitude.premultiply(pathRotation).normalize();
-  }
-  forwardVec.copy(forward).applyQuaternion(attitude);
+  manualState.q = rig.quaternion.toArray();
+  manualState.rollRate = flightState.rollRate;
+  manualState.pitchRate = flightState.pitchRate;
+  manualState.mult = flightState.mult;
+  rotateManual(manualState, horizontalInput(), -verticalInput(), dt);
+  flightState.rollRate = manualState.rollRate;
+  flightState.pitchRate = manualState.pitchRate;
+  rig.quaternion.fromArray(manualState.q);
+  forwardVec.copy(forward).applyQuaternion(rig.quaternion);
   rig.position.addScaledVector(forwardVec, flightState.airspeed * dt).addScaledVector(airWind, dt);
   if (Math.hypot(forwardVec.x, forwardVec.z) > 0.06)
     flightState.heading = Math.atan2(-forwardVec.z, forwardVec.x);
 }
 
+function followAct(dt, time) {
+  flightState.tAct = time;
+  actDrift.addScaledVector(airWind, dt);
+  if (flightState.mode === 'auto') guideShow(dt);
+  poseAct();
+  rig.position.add(actDrift);
+}
+
 function updateFlight(dt) {
   const old = flightOld.copy(rig.position),
-    boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
-  flightState.mult = damp(flightState.mult, boost ? 1.85 : 1, 2.5, dt);
+    boost = padInput.boost || keys.has('ShiftLeft') || keys.has('ShiftRight');
+  flightState.mult = updateThrottle(flightState.mult, boost, dt);
   windAt(old.x, old.y, old.z, flightState.clock, airWind);
   updateEnergy(dt);
   if (flightState.mode === 'manual') {
+    previousManualPose.setFromQuaternion(rig.quaternion);
+    manualSampleTime = flightState.clock;
     flyWithStick(dt);
+  } else if (flightState.mode === 'autopilot') {
+    flyAutopilot(dt);
   } else {
-    flightState.tAct = Math.min(
-      flightState.tAct + (dt * flightState.airspeed) / cruise,
-      durations[flightState.act],
-    );
-    actDrift.addScaledVector(airWind, dt);
-    poseAct();
-    rig.position.add(actDrift);
-    if (flightState.tAct >= durations[flightState.act]) {
-      if (flightState.mode === 'auto') beginAct((flightState.act + 1) % names.length, true);
-      else takeControl();
+    const duration = durations[flightState.act],
+      time = flightState.tAct + (dt * flightState.airspeed) / cruise;
+    if (time < duration) followAct(dt, time);
+    else if (flightState.mode === 'auto') {
+      // Carry the remainder into the next act so single-frame speed does not drop at the join.
+      const remaining = time - duration,
+        remainingDt = (remaining * cruise) / flightState.airspeed;
+      followAct(dt - remainingDt, duration);
+      beginAct((flightState.act + 1) % names.length, true);
+      if (remaining > 0) followAct(remainingDt, remaining);
+    } else {
+      followAct(dt, duration);
+      takeControl();
     }
   }
   if (dt > 0) {
@@ -206,14 +259,7 @@ const flightOld = V(),
 
 function updateEnergy(dt) {
   const front = airflow.copy(forward).applyQuaternion(rig.quaternion);
-  const engineTarget = cruise * flightState.mult;
-  const thrustAndDrag =
-    (0.23 * (engineTarget * engineTarget - flightState.airspeed * flightState.airspeed)) / cruise;
-  flightState.airspeed = clamp(
-    flightState.airspeed + (thrustAndDrag - 3.45 * front.y) * dt,
-    cruise * 0.36,
-    cruise * 2.38,
-  );
+  flightState.airspeed = nextAirspeed(flightState.airspeed, flightState.mult, front.y, dt);
 }
 
 function driftAbandoned(dt) {
@@ -250,6 +296,7 @@ export {
   beginAct,
   captureAttitude,
   driftAbandoned,
+  engageAutopilot,
   glideDirection,
   increment,
   lastFlightDt,
@@ -257,4 +304,4 @@ export {
   updateFlight,
 };
 
-import { freeJetVelocity, localRight } from './flight-context.js';
+import { freeJetVelocity } from './flight-context.js';

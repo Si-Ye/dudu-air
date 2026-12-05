@@ -4,6 +4,7 @@ import { TAU, V } from '../core/math.js';
 import { landmarkMaterial, surface } from './materials.js';
 import { landforms } from './terrain.js';
 import { mapDepth, mapWidth, worldDelta } from './regions.js';
+import { cabinFloor } from '../club/shared/cover.js';
 
 const boxGeometry = new T.BoxGeometry();
 const postGeometry = new T.CylinderGeometry(1, 1, 1, 10);
@@ -15,6 +16,10 @@ const gableGeometry = new T.ExtrudeGeometry(wedge, { depth: 1, bevelEnabled: fal
   .translate(0, 0, -.5)
   .rotateY(Math.PI / 2);
 const physicsMaterial = new T.MeshBasicMaterial({ side: T.DoubleSide });
+const paintedLandmarkMaterial = landmarkMaterial.clone();
+paintedLandmarkMaterial.vertexColors = true;
+paintedLandmarkMaterial.onBeforeCompile = landmarkMaterial.onBeforeCompile;
+paintedLandmarkMaterial.customProgramCacheKey = landmarkMaterial.customProgramCacheKey;
 const up = V(0, 1, 0);
 
 function terrainY(x, z) {
@@ -44,7 +49,8 @@ function batchInstances(parent, batches) {
     geometry.setIndex(shape.index);
     for (const [key, attribute] of Object.entries(shape.attributes)) geometry.setAttribute(key, attribute);
     const paint = new Float32Array(parts.length * 3);
-    const instances = new T.InstancedMesh(geometry, landmarkMaterial, parts.length);
+    const material = shape.hasAttribute('color') ? paintedLandmarkMaterial : landmarkMaterial;
+    const instances = new T.InstancedMesh(geometry, material, parts.length);
     parts.forEach(({ transform, tint, atlas }, i) => {
       instances.setMatrixAt(i, transform);
       instances.setColorAt(i, tint);
@@ -122,10 +128,11 @@ class LandmarkSite {
     shape.rotation.x = pitch;
     shape.userData.hitLabel = label;
     this.solidRoot.add(shape);
+    return shape;
   }
 
   solidBox(x, y, z, width, height, depth, label, pitch = 0) {
-    this.solid(boxGeometry, x, y, z, width, height, depth, label, pitch);
+    return this.solid(boxGeometry, x, y, z, width, height, depth, label, pitch);
   }
 
   floor(x, y, z, width, depth, rise = 0) {
@@ -193,10 +200,10 @@ function cabin(site, x, z, options) {
     wallPaint = surface.timber, base = 0, snow = false, windows = 2, stairs = 0,
   } = options;
   const porch = .8;
-  const y = Math.max(base, footing(x, z + porch * .3, width + .36, depth + porch * 1.2) + .24);
+  const y = cabinFloor(x, z, width, depth, base, footing);
   deck(site, x, y, z + porch * .37, width + .55, depth + porch, { braces: stairs > 0 });
   site.box(x, y + height / 2, z, width, height, depth, wall, { paint: wallPaint, grain: [1.35, .84] });
-  site.solidBox(x, y + height / 2, z, width, height, depth, '撞击建筑');
+  site.solidBox(x, y + height / 2, z, width, height, depth, '撞击建筑').userData.clubWeaponCover = true;
   const roofY = y + height;
   site.part(gableGeometry, x, roofY, z, width, rise, depth, wall, { paint: wallPaint });
   const halfDepth = depth / 2;
@@ -207,7 +214,7 @@ function cabin(site, x, z, options) {
     site.box(x, roofY + rise / 2, panelZ, width + .58, .19, roofDepth, roof, {
       pitch: side * slope, paint: roofPaint, grain: [width / 3, 1.2],
     });
-    site.solidBox(x, roofY + rise / 2, panelZ, width + .58, .19, roofDepth, '撞击屋顶', side * slope);
+    site.solidBox(x, roofY + rise / 2, panelZ, width + .58, .19, roofDepth, '撞击屋顶', side * slope).userData.clubWeaponCover = true;
     site.box(x, roofY - .02, z + side * (halfDepth + .12), width + .55, .13, .24, trim, timber);
     if (snow) {
       site.box(x + .08, roofY + rise * .65 + .12, z + side * halfDepth * .38, width + .38, .10,

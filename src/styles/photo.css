@@ -43,7 +43,7 @@ body.simPortrait #photoUI {
   border-radius: 24px;
   background: var(--photo-panel);
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 #photoUI #photoBack {
@@ -54,7 +54,7 @@ body.simPortrait #photoUI {
 #photoUI #photoStatus {
   min-height: 31px;
   padding-inline: 11px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 #photoUI .photoHelp {
@@ -62,7 +62,7 @@ body.simPortrait #photoUI {
   padding: 6px 10px;
   border-radius: 7px;
   background: #143740e3;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 #photoUI .photoDeck {
@@ -109,7 +109,7 @@ body.simPortrait #photoUI {
   background: #2a5057;
   font-family: inherit;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.2;
   pointer-events: auto;
 }
@@ -233,5 +233,5 @@ body.simPortrait #photoUI {
 }
 
 @media (pointer: coarse) {
-  #photoUI :is(#photoAngleName, #photoAngleList) { font-size: 16px; }
+  #photoUI :is(#photoAngleName, #photoAngleList) { font-size: 1rem; }
 }

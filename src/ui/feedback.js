@@ -1,26 +1,13 @@
 import { $ } from '../core/renderer.js';
 
-let toneContext = null,
-  sound = false;
-
-function tone(hz, end, duration, wave = 'sine', gain = 0.055) {
-  if (!sound || !toneContext) return;
-  const ctx = toneContext,
-    o = ctx.createOscillator(),
-    g = ctx.createGain(),
-    t = ctx.currentTime;
-  o.type = wave;
-  o.frequency.setValueAtTime(hz, t);
-  o.frequency.exponentialRampToValueAtTime(Math.max(15, end), t + duration);
-  g.gain.setValueAtTime(0.001, t);
-  g.gain.linearRampToValueAtTime(gain, t + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.001, t + duration);
-  o.connect(g).connect(ctx.destination);
-  o.start(t);
-  o.stop(t + duration + 0.015);
-}
-
+import { playSound, setMuted, unlockAudio } from '../club/audio/manager.js';
+import { rumble } from '../club/input-settings.js';
+import { getPilotStorageStatus } from '../club/personal/profile.js';
+const preference = 'dudu-sound';
+let sound = true;
+try { sound = localStorage.getItem(preference) !== 'off'; } catch {}
 function buzz(ms) {
+  rumble(ms);
   if (navigator.maxTouchPoints && navigator.vibrate) navigator.vibrate(ms);
 }
 
@@ -31,22 +18,38 @@ function feedback(message) {
   $('notice').classList.add('visible');
 }
 
-function bindFeedback() {
-  $('audio').onclick = () => {
-    if (!toneContext) {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio) {
-        feedback('此浏览器不支持音效');
-        return;
-      }
-      toneContext = new Audio();
-    }
-    toneContext.resume().catch(() => {});
-    sound = !sound;
-    $('audio').setAttribute('aria-pressed', String(sound));
-    $('audio').title = sound ? '关闭音效' : '打开音效';
-    tone(415, 640, 0.13, 'sine');
-  };
+export function setSound(enabled) {
+  sound = enabled;
+  setMuted(!sound);
+  $('audio').setAttribute('aria-pressed', String(sound && !$('audio').disabled));
+  if (!$('audio').disabled) $('audio').title = sound ? '关闭音效' : '打开音效';
+  document.dispatchEvent(new Event('dudu-sound-change'));
+  if (sound) unlockAudio();
+  if (getPilotStorageStatus() === 'future') return false;
+  try { localStorage.setItem(preference, sound ? 'on' : 'off'); return true; }
+  catch { return false; }
 }
 
-export { bindFeedback, buzz, feedback, sound, tone, toneContext };
+function bindFeedback() {
+  const button = $('audio');
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  const updateButton = () => {
+    button.setAttribute('aria-pressed', String(sound && !!Audio));
+    button.title = Audio ? (sound ? '关闭音效' : '打开音效') : '此浏览器不支持音效';
+  };
+  updateButton();
+  if (!Audio) {
+    button.disabled = true;
+    return;
+  }
+
+  setMuted(!sound);
+  for (const type of ['keydown','pointerup','click'])
+    window.addEventListener(type, e => { if(e.isTrusted && sound) unlockAudio(); }, {capture:true,passive:true});
+  document.addEventListener('click', e=>{ if(e.target.closest?.('button') && !button.contains(e.target)) playSound('click'); });
+  button.onclick = () => {
+    setSound(!sound);
+    if (sound) playSound('click');
+  };
+}
+export { bindFeedback, buzz, feedback, playSound, sound };

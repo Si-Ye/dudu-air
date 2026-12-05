@@ -1,13 +1,13 @@
+import { artifactPath, evidenceDir } from './release-target.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.mjs';
-import { pngPixels } from './png-pixels.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const output = resolve(root, 'test-results/v11.1/photo');
-const artifact = new URL('../dist/dudu-flight-v11.html',import.meta.url).href;
+const output = resolve(root, evidenceDir + '/photo');
+const artifact = new URL('../' + artifactPath,import.meta.url).href;
 const filters = ['original', 'gold', 'marine', 'dusk', 'film', 'mono', 'teal', 'pastel', 'clear'];
 const angles = ['front', 'side', 'rear', 'top'];
 const saved = '海边的机翼';
@@ -75,6 +75,21 @@ async function selectAngle(page, angle) {
   await page.evaluate(() => advance());
 }
 
+// Chromium may encode the same opaque drawing buffer as either RGB or RGBA PNG.
+// Normalize the pixel representation without allowing a per-pixel tolerance.
+async function decodePixels(page, png) {
+  const rgba = await page.evaluate(async encoded => {
+    const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const pixels = context.getImageData(0, 0, context.canvas.width, context.canvas.height).data;
+    return new Uint8Array(pixels.buffer).toBase64();
+  }, png.toString('base64'));
+  return Buffer.from(rgba, 'base64');
+}
+
 async function downloadPhoto(page, name) {
   const [download] = await Promise.all([
     page.waitForEvent('download'), page.locator('#photoShutter').click(),
@@ -82,9 +97,13 @@ async function downloadPhoto(page, name) {
   const path = resolve(output, `${name}.png`);
   await download.saveAs(path);
   const png = await readFile(path);
-  const pixels = pngPixels(png);
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], 'download is a PNG');
+  const pixels = await decodePixels(page, png);
   const reference = await page.evaluate(() => window.exportReference);
-  assert.ok(pixels.equals(pngPixels(Buffer.from(reference, 'base64'))), `${name} exactly matches the WebGL buffer`);
+  assert.ok(pixels.equals(await decodePixels(page, Buffer.from(reference, 'base64'))), `${name} exactly matches the WebGL buffer`);
+  const redLevels = new Set();
+  for (let index = 0; index < pixels.length && redLevels.size <= 20; index += 4) redLevels.add(pixels[index]);
+  assert.ok(redLevels.size > 20, `${name} frame has scene detail`);
   return { pixels, width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
 }
 
@@ -104,6 +123,7 @@ async function openPage(context, errors) {
   page.on('console', entry => { if (entry.type() === 'error') errors.push(entry.text()); });
   await page.goto(artifact);
   await page.waitForFunction(() => findSceneObject('航展飞机'), null, { polling: 50 });
+  if (await page.locator('#clubHome[open]').count()) await page.locator('#clubHome [data-route=solo]').click();
   await page.evaluate(() => advance(8));
   return page;
 }
@@ -179,10 +199,9 @@ async function checkDesktop(browser, errors) {
       });
       const photo = await downloadPhoto(page, `filter-${filter}`);
       const previewPng = Buffer.from(preview, 'base64');
-      const previewPixels = pngPixels(previewPng);
+      const previewPixels = await decodePixels(page, previewPng);
       if (!photo.pixels.equals(previewPixels)) await writeFile(resolve(output, `preview-mismatch-${filter}.png`), previewPng);
       assert.ok(photo.pixels.equals(previewPixels), `${filter} preview matches downloaded pixels (mean RGB delta ${meanDelta(photo.pixels, previewPixels)})`);
-      assert.ok(new Set(photo.pixels.filter((_, i) => i % 4 === 0)).size > 20, `${filter} frame has scene detail`);
       if (filter === 'dusk') await page.screenshot({ path: resolve(output, 'desktop-dusk-ui.png') });
       grades.push(photo);
     }
@@ -236,6 +255,7 @@ async function checkDesktop(browser, errors) {
     await page.evaluate(() => localStorage.setItem('dudu-photo-angle:损坏数据', '{broken'));
     await page.reload();
     await page.waitForFunction(() => findSceneObject('航展飞机'), null, { polling: 50 });
+    if (await page.locator('#clubHome[open]').count()) await page.locator('#clubHome [data-route=solo]').click();
     await page.evaluate(() => advance(8));
     await enterPhoto(page);
     await page.locator('#photoAngleLibrary').click();
@@ -263,10 +283,11 @@ async function checkDesktop(browser, errors) {
     await downloadPhoto(page, 'character-front');
     await page.locator('#photoBack').click();
     await page.evaluate(() => {
+      advance(24);
       const rescue = findSceneObject('跳伞飞行员'), pier = findSceneObject('木栈码头');
-      const deck = pier.localToWorld(rescue.position.clone().set(0, 0.83, 3));
-      rescue.position.set(deck.x - 0.24, deck.y + 0.33, deck.z);
-      advance(4);
+      // Touch down on the open end platform, above the deck and clear of its crates.
+      rescue.position.copy(pier.localToWorld(rescue.position.clone().set(-1.5, 2.05, 13.1)));
+      advance(12);
       rescue.rotation.y = -1.3;
     });
     assert.equal(await page.locator('#status').textContent(), '陆地行走');
@@ -340,7 +361,6 @@ async function checkMobile(browser, errors, width, height, rotated) {
       assert.equal(await page.locator('button[data-filter="dusk"]').getAttribute('aria-pressed'), 'true');
       const landscapePhoto = await downloadPhoto(page, 'after-viewport-rotate');
       assert.deepEqual([portraitPhoto.width, portraitPhoto.height], [landscapePhoto.height, landscapePhoto.width]);
-      assert.ok(new Set(landscapePhoto.pixels.filter((_, i) => i % 4 === 0)).size > 20, 'resized framebuffer still has photo detail');
     }
     console.log(`PASS ${name}: touch targets, clear viewfinder, drag and pinch zoom`);
     return name;

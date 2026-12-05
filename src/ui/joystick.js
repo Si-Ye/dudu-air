@@ -2,6 +2,7 @@ import { $ } from '../core/renderer.js';
 import { clamp } from '../core/math.js';
 import { keys } from '../simulation/flight-context.js';
 import { stageMotion } from './orientation.js';
+import { padInput } from '../state/gamepad.js';
 const stickPad = $('joystick'),
   knob = $('knob');
 
@@ -27,7 +28,8 @@ function readStick(event, onDeflect) {
   const length = Math.hypot(x, y),
     travel = Math.min(length, r),
     scale = travel / Math.max(length, 1);
-  knob.style.transform = 'translate(-50%,-50%) translate(' + x * scale + 'px,' + y * scale + 'px)';
+  const visualScale = box.width / stickPad.offsetWidth || 1;
+  knob.style.transform = 'translate(-50%,-50%) translate(' + x * scale / visualScale + 'px,' + y * scale / visualScale + 'px)';
   const gain = clamp((travel / r - 0.1) / 0.9, 0, 1) / Math.max(length, 0.001);
   stickX = x * gain;
   stickY = -y * gain;
@@ -35,11 +37,11 @@ function readStick(event, onDeflect) {
 }
 
 function horizontalInput() {
-  return clamp(Number(keys.has('KeyD')) - Number(keys.has('KeyA')) + stickX, -1, 1);
+  return clamp(Number(keys.has('KeyD')) - Number(keys.has('KeyA')) + stickX + padInput.x, -1, 1);
 }
 
 function verticalInput() {
-  return clamp(Number(keys.has('KeyW')) - Number(keys.has('KeyS')) + stickY, -1, 1);
+  return clamp(Number(keys.has('KeyW')) - Number(keys.has('KeyS')) + stickY + padInput.y, -1, 1);
 }
 
 function bindJoystick(enabled, onDeflect) {

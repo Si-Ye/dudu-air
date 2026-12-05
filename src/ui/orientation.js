@@ -24,16 +24,20 @@ export function bindOrientation(onChange) {
     button.title = label;
     button.dataset.icon = touch.matches ? (landscape ? 'portrait' : 'landscape') : 'fullscreen';
   }
-  for (const query of [portrait, touch]) query.addEventListener('change', () => {
-    rotated = false;
+  function changeDirection() {
+    $('toolsMenu').open = false;
     sync();
     onChange();
+    document.dispatchEvent(new Event('dudu-orientation-change'));
+  }
+  for (const query of [portrait, touch]) query.addEventListener('change', () => {
+    rotated = false;
+    changeDirection();
   });
   button.onclick = async () => {
     if (touch.matches) {
       rotated = !rotated;
-      sync();
-      onChange();
+      changeDirection();
     } else {
       try {
         if (document.fullscreenElement) await document.exitFullscreen();

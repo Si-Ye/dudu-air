@@ -163,6 +163,7 @@ function checkResult(result, input) {
 
 async function openCourse(page, region) {
   await page.locator('#regionShortcut').click();
+  await page.locator('#navChallenge').click();
   await page.locator('#challengeChoices button').nth(region).click();
   assert.equal(await page.locator('#phase').textContent(), '穿环挑战', 'the flight controls reflect the active course');
   await page.evaluate(prepareReplay, { region, pathData: coursePath(courses[region]) });
@@ -176,8 +177,9 @@ try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
     await page.addInitScript(installClock);
     await page.goto(server.resolvedUrls.local[0]);
+    await page.locator('#clubHome [data-route=solo]').click();
     assert.equal(await page.locator('#challengeRead').isVisible(), false, 'free flight opens by default');
-    for (let region = 0; region < 4; region++) {
+    for (let region = 0; region < courses.length; region++) {
       await openCourse(page, region);
       checkResult(await page.evaluate(flyWithKeys), 'WASD');
       assert.equal(await page.locator('#phase').textContent(), '自由飞行', 'finish updates the flight controls immediately');
@@ -186,11 +188,12 @@ try {
       assert.equal(await page.locator('#challengeRead').isVisible(), false, 'exit returns to free flight');
       assert.equal(await page.locator('#phase').textContent(), '自由飞行', 'exit updates the flight controls immediately');
     }
-    console.log('PASS all four courses through the normal WASD controls, scoring and terrain collision');
+    console.log('PASS all five courses through the normal WASD controls, scoring and terrain collision');
     if (process.argv.includes('--touch')) {
       const mobile = await browser.newPage({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
       await mobile.addInitScript(installClock);
       await mobile.goto(server.resolvedUrls.local[0]);
+      await mobile.locator('#clubHome [data-route=solo]').tap();
       await openCourse(mobile, 3);
       checkResult(await flyWithTouch(mobile), 'touch joystick');
       console.log('PASS rock arch course through the normal phone joystick');

@@ -1,10 +1,11 @@
+import { artifactPath, evidenceDir } from './release-target.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launchBrowser } from './browser.mjs';
 
-const url = pathToFileURL(resolve('dist/dudu-flight-v11.html')).href;
+const url = pathToFileURL(resolve(artifactPath)).href;
 const browser = await launchBrowser();
 try {
   const context = await browser.newContext({ offline: true, viewport: { width: 1280, height: 720 } });
@@ -38,8 +39,8 @@ try {
   await page.locator('#restartFlight').click();
   assert.deepEqual(await page.evaluate(() => gameScene.getObjectByName('航展飞机').position.toArray()),[0,33,0]);
   await page.evaluate(() => step());
-  await mkdir('test-results/v11.1',{recursive:true});
-  await page.screenshot({path:'test-results/v11.1/desktop-free-flight.png'});
+  await mkdir(evidenceDir,{recursive:true});
+  await page.screenshot({path:evidenceDir + '/desktop-free-flight.png'});
   await page.mouse.move(630,350); await page.mouse.down(); await page.mouse.move(700,370); await page.mouse.up();
   assert.equal(await page.evaluate(() => !!document.pointerLockElement),false,'a drag ends normally');
   await mouseClick(); await waitLock(true);
@@ -56,6 +57,15 @@ try {
     assert.ok(await page.locator(selector).isVisible());
     if(key==='Space') assert.equal(await page.locator(selector).textContent(),'已暂停');
   }
+  await page.reload(); await page.evaluate(() => step(2));
+  await page.keyboard.press('g');
+  await mouseClick(); await waitLock(true);
+  await page.evaluate(() => { gameScene.getObjectByName('航展飞机').position.set(0,-1,110); step(3); });
+  await waitLock(false);
+  await mouseClick();
+  assert.equal(await page.evaluate(() => !!document.pointerLockElement),false);
+  await page.locator('#crashRestart').click();
+  assert.equal(await page.locator('#status').textContent(),'手动驾驶');
   await page.reload(); await page.evaluate(() => step(2));
   await page.keyboard.press('e');
   assert.equal(await page.locator('#restartFlight').getAttribute('aria-label'),'就地重新起飞');

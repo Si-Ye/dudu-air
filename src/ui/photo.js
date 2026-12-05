@@ -1,3 +1,5 @@
+import { actionForKey, nativeFocusKey, nativeKeyChord } from './input-bindings.js';
+import { renderFlight } from '../world/flight-lighting.js';
 import * as T from 'three';
 import '../styles/photo.css';
 import { $, camera, renderer, scene, canvas } from '../core/renderer.js';
@@ -8,13 +10,13 @@ import { airborne, forward } from '../simulation/flight-context.js';
 import { flightState, viewState } from '../state/session.js';
 import { impact } from '../state/impact.js';
 import { uiState } from '../state/ui.js';
-import { resetTime } from '../simulation/timestep.js';
 import { release } from './input-reset.js';
 import { angle, clamp } from '../core/math.js';
 import { groundAt } from '../world/collision.js';
 import { closeWheel } from './stunt-wheel.js';
 import { stageMotion } from './orientation.js';
 import { capturePhotoFrame, drawPhotoGrade, releasePhotoFrame, photoGrades } from './photo-grade.js';
+import { clubActive } from '../club/client/mode.js';
 
 const photoCamera = camera.clone();
 const center = new T.Vector3(), offset = new T.Vector3(), rotation = new T.Quaternion();
@@ -143,8 +145,10 @@ function restoreAngle() {
 }
 
 function openPhoto() {
+  if (clubActive()) return;
   if (uiState.photo) return;
-  closeWheel(); release(); resetTime();
+  closeWheel();
+  release();
   $('toolsMenu').open = false;
   for (const dialog of [$('guide'), $('navDialog')]) if (dialog.open) dialog.close();
   const flying = airborne(), crashed = flightState.mode === 'crashed';
@@ -192,7 +196,7 @@ function closePhoto() {
   document.body.classList.remove('photoMode');
   $('photoUI').hidden = true;
   viewState.first = true;
-  resetTime(); release();
+  release();
   $('photoButton').focus({ preventScroll: true });
 }
 
@@ -208,7 +212,7 @@ function renderPhoto(force = false) {
     photoCamera.aspect = ratio;
     photoCamera.updateProjectionMatrix();
     orientPhoto();
-    renderer.render(scene, photoCamera);
+    renderFlight(photoCamera);
     capturePhotoFrame();
     drawnWidth = width;
     drawnHeight = height;
@@ -272,7 +276,8 @@ function bindPhoto() {
   $('photoAngleName').oninput = updateSaveLabel;
   $('photoAngleList').onchange = restoreAngle;
   window.addEventListener('keydown', event => {
-    if (!uiState.photo || event.code !== 'Escape' || event.isComposing) return;
+    if (!uiState.photo || event.defaultPrevented || actionForKey(event.code) !== 'Escape' || nativeKeyChord(event) || nativeFocusKey(event) ||
+      (event.code !== 'Escape' && event.target.closest?.('input,select,textarea,[contenteditable]'))) return;
     event.preventDefault();
     if ($('photoAngleEditor').hidden) closePhoto();
     else {
@@ -304,6 +309,10 @@ function bindPhoto() {
   });
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
     canvas.addEventListener(event, e => pointers.delete(e.pointerId));
+  document.addEventListener('dudu-orientation-change', () => {
+    for (const id of pointers.keys()) if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+    pointers.clear();
+  });
   canvas.addEventListener('wheel', event => {
     if (!uiState.photo) return;
     event.preventDefault(); zoomPhoto(Math.exp(event.deltaY*.001));

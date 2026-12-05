@@ -1,0 +1,118 @@
+/* The mode switch shares the top HUD with pause and photo on touch screens. */
+.utilityTools #modeBtn { display: none; }
+.flareGlyph, .lockGlyph { width: 18px; height: 18px; }
+.flareGlyph {
+  background: currentColor;
+  clip-path: polygon(50% 0,58% 32%,83% 12%,68% 39%,100% 46%,69% 55%,87% 83%,59% 68%,51% 100%,42% 68%,13% 87%,32% 58%,0 50%,32% 41%,14% 14%,41% 32%);
+}
+.lockGlyph {
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: radial-gradient(circle, currentColor 0 2px, transparent 2.5px);
+}
+.lockGlyph::before, .lockGlyph::after {
+  content: '';
+  position: absolute;
+  inset: -4px 40%;
+  border-block: 5px solid currentColor;
+}
+.lockGlyph::after { transform: rotate(90deg); }
+
+@media (pointer: coarse) {
+  .stage {
+    --hand-left: calc(var(--stage-safe-left) + clamp(10px, 3cqw, 36px));
+    --hand-right: calc(var(--stage-safe-right) + clamp(12px, 3cqw, 36px));
+    --hand-bottom: calc(var(--stage-safe-bottom) + clamp(12px, 4cqmin, 24px));
+    --stick-size: clamp(96px, 28cqmin, 124px);
+    --fire-size: clamp(68px, 19.5cqmin, 84px);
+    --utility-size: clamp(46px, 13cqmin, 56px);
+    --action-gap: clamp(6px, 2.2cqw, 14px);
+    --controls-height: calc(var(--stick-size) + var(--action-gap) + var(--utility-size));
+  }
+
+  body #controlHints, body .flightHint #hint, #joystick span,
+  #clubInputHints, #clubMatchInput, #guide > :is(h3, dl), #stuntWheel .act .num { display: none; }
+  body:not(.offPlane) .utilityTools #modeBtn { display: grid; }
+  .utilityTools #modeBtn[aria-pressed="true"] { color: #ffe5ae; border-color: #f0d496; }
+  body:not(.inspecting) .flightHint {
+    left: var(--hand-left);
+    bottom: calc(var(--hand-bottom) + var(--controls-height) + 8px);
+    pointer-events: none;
+  }
+
+  body .stage #joystick {
+    left: var(--hand-left);
+    bottom: var(--hand-bottom);
+    width: var(--stick-size);
+    height: var(--stick-size);
+  }
+  body .stage #joystick #knob { width: 43%; height: 43%; }
+  body #clubCombatControls.commands, body.club-active #clubCombatControls.commands {
+    inset: auto var(--hand-right) var(--hand-bottom) var(--hand-left);
+    width: auto;
+    height: var(--controls-height);
+    grid-template: none;
+    pointer-events: none;
+  }
+  body #clubCombatControls.commands > button[id],
+  body.club-active #clubCombatControls.commands > button {
+    position: absolute;
+    inset: auto var(--action-right, auto) var(--action-bottom, 0px) var(--action-left, auto);
+    width: var(--action-size, var(--utility-size));
+    height: var(--action-size, var(--utility-size));
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    touch-action: none;
+    pointer-events: auto;
+  }
+
+  /* One-tap actions sit above the left stick. Bail is separated from both. */
+  #stuntToggle {
+    --action-left: 0px;
+    --action-bottom: calc(var(--stick-size) + var(--action-gap));
+  }
+  #soloFlare, #clubCombatControls [data-hud="flare"] {
+    --action-left: calc(var(--utility-size) + var(--action-gap));
+    --action-bottom: calc(var(--stick-size) + var(--action-gap));
+  }
+  #bail {
+    --action-size: 44px;
+    --action-left: calc(var(--stick-size) + var(--action-gap));
+    --action-bottom: 2px;
+  }
+
+  /* Primary fire sits under the right thumb, with three smaller satellites. */
+  #gunFire { --action-right: 9px; --action-bottom: 9px; --action-size: var(--fire-size); }
+  #missileFire { --action-right: 0px; --action-bottom: calc(var(--fire-size) + 22px); }
+  #boost { --action-right: calc(var(--fire-size) + 24px); }
+  #clubCombatControls [data-hud="lock"] {
+    --action-right: calc(var(--fire-size) + 34px);
+    --action-bottom: calc(var(--utility-size) + 18px);
+  }
+  body #clubCombatControls #gunFire {
+    background: #20464bd9;
+    color: #fff1d0;
+    border: 2px solid #ffe5a9;
+    box-shadow: inset 0 0 0 3px #e6cd8b32, 0 2px 5px #12313940;
+  }
+  body #clubCombatControls #gunFire:is(.down, :active):enabled { background: #f6d795; color: #244348; }
+  #gunFire .gunGlyph { transform: scale(1.16); }
+  #clubCombatControls .flareGlyph { width: 25px; height: 25px; }
+  #clubCombatControls .lockGlyph { width: 21px; height: 21px; }
+  #clubCombatControls [data-hud] span { display: none; }
+  @container flight (height < 480px) {
+    #clubKillFeed { top: calc(var(--hud-y) + 108px + var(--stage-safe-top)); }
+    #clubThreat { top: calc(var(--hud-y) + 99px + var(--stage-safe-top)); }
+    #clubBoundary { top: calc(var(--hud-y) + 126px + var(--stage-safe-top)); }
+  }
+  @container flight (width < 530px) {
+    .hudRail .viewTools { justify-self: end; }
+    .club-hud-ribbon { top: calc(var(--hud-y) + 115px + var(--stage-safe-top)); }
+    #clubKillFeed { top: calc(var(--hud-y) + 156px + var(--stage-safe-top)); }
+    .club-hud-ribbon { left: var(--hand-left); transform: none; }
+  }
+}

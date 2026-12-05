@@ -83,7 +83,7 @@
     gap: 5px;
   }
   .brand b {
-    font-size: 23px;
+    font-size: 1.4375rem;
   }
   .mark {
     scale: 0.76;
@@ -92,7 +92,7 @@
     margin-left: -4px;
   }
   .live {
-    font-size: 10px;
+    font-size: 0.625rem;
     gap: 5px;
   }
   .led {
@@ -103,7 +103,7 @@
     height: 44px;
     min-height: 44px;
     padding: 0 7px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     border: 0;
     background: transparent;
   }
@@ -117,7 +117,7 @@
     gap: 3px;
   }
   #regionNow {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   .info {
     top: 63px;
@@ -126,16 +126,16 @@
     border-left-width: 3px;
   }
   .metric strong {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
   .metric + .metric {
     padding-left: 9px;
   }
   .metric {
-    font-size: 8px;
+    font-size: 0.5rem;
   }
   .metric span {
-    font-size: 9px;
+    font-size: 0.5625rem;
     letter-spacing: 0.07em;
   }
   .viewTools {
@@ -143,7 +143,7 @@
   }
   .viewTools button {
     padding: 0 7px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   .viewTools #fp:before {
     display: none;
@@ -159,7 +159,7 @@
   .commands button {
     height: 44px;
     padding: 0 9px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .flightHint {
     left: var(--gutter);
@@ -168,11 +168,6 @@
   }
   #joystick {
     bottom: 14px;
-  }
-  .cockpit #dashboard {
-    width: min(320px, 85cqw);
-    height: 82px;
-    bottom: 134px;
   }
   .acts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -183,7 +178,7 @@
     grid-template: 15px auto / 1fr auto;
     gap: 1px;
     padding: 4px 6px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     justify-content: stretch;
   }
   .act .trace {
@@ -192,7 +187,7 @@
   }
   .act .num {
     line-height: 12px;
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
   .actName {
     text-align: left;
@@ -206,13 +201,6 @@
     width: 44px;
     height: 44px;
   }
-  #routeRead {
-    top: 119px;
-    font-size: 11px;
-  }
-  .cockpit #routeRead {
-    top: 115px;
-  }
   #notice {
     top: 150px;
     max-width: 83%;
@@ -225,7 +213,7 @@
     gap: 12px;
   }
   .brand b {
-    font-size: 23px;
+    font-size: 1.4375rem;
   }
   .brand small {
     display: none;
@@ -247,17 +235,17 @@
     padding-left: 10px;
   }
   .metric strong {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .metric span {
-    font-size: 8px;
+    font-size: 0.5rem;
     margin-bottom: 1px;
   }
   .metric {
-    font-size: 8px;
+    font-size: 0.5rem;
   }
   .viewTools button {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   .commands,
   .cockpit .commands {
@@ -271,7 +259,7 @@
     min-height: 44px;
     height: 44px;
     padding: 0 9px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   #joystick {
     width: 90px;
@@ -283,11 +271,6 @@
     left: 50%;
     transform: translateX(-50%);
   }
-  .cockpit #dashboard {
-    height: min(69px, 19cqh);
-    width: min(31cqw, 255px);
-    bottom: 7px;
-  }
   .acts {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
@@ -297,7 +280,7 @@
     grid-template: 14px auto / 1fr auto;
     gap: 1px;
     padding: 4px 6px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     justify-content: stretch;
   }
   .act .trace {
@@ -306,7 +289,7 @@
   }
   .act .num {
     line-height: 11px;
-    font-size: 8px;
+    font-size: 0.5rem;
   }
   .play {
     height: 44px;
@@ -316,12 +299,6 @@
     gap: 6px;
     padding: 5px max(8px, env(safe-area-inset-right))
       max(5px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
-  }
-  #routeRead {
-    top: 99px;
-  }
-  .cockpit #routeRead {
-    top: 50px;
   }
   #notice {
     top: 53px;
@@ -336,7 +313,7 @@
     display: none;
   }
   .live {
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
   .act {
     padding-inline: 4px;
@@ -361,9 +338,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #routeArrow:after {
-    transition: none;
-  }
   #notice.visible {
     animation: quietNotice 1.7s step-end both;
   }

@@ -171,17 +171,18 @@ function dock(isle, scale) {
   pole(d, 0.86, 1.92, 6, 0.1, 2.4, 0x656b60);
   oval(d, 0.86, 3.17, 6, 0.23, 0.21, 0.23, 0xffdf98);
   // A boathouse stands on piles just inland of the gangway.
+  const house = group(d);
   const localX = 3.35,
     localZ = -2.7,
     base = heightAt(localX * s, d.position.z + localZ * s) / s + 0.28;
   for (const dx of [-1.18, 1.18])
     for (const dz of [-1.05, 1.05])
-      pole(d, localX + dx, base - 0.66, localZ + dz, 0.12, 1.46, 0x745c46);
-  block(d, localX, base, localZ, 3, 0.22, 2.75, 0x8b7155);
-  block(d, localX, base + 0.79, localZ, 2.72, 1.53, 2.44, 0xe3cea1);
+      pole(house, localX + dx, base - 0.66, localZ + dz, 0.12, 1.46, 0x745c46);
+  block(house, localX, base, localZ, 3, 0.22, 2.75, 0x8b7155);
+  block(house, localX, base + 0.79, localZ, 2.72, 1.53, 2.44, 0xe3cea1);
   for (const side of [-1, 1]) {
     const roof = block(
-      d,
+      house,
       localX + side * 0.79,
       base + 1.8,
       localZ,
@@ -192,8 +193,11 @@ function dock(isle, scale) {
     );
     roof.rotation.z = -side * 0.31;
   }
-  block(d, localX - 0.44, base + 0.62, localZ + 1.24, 0.69, 1.1, 0.06, 0x5b7771);
-  block(d, localX + 0.67, base + 0.94, localZ + 1.24, 0.62, 0.52, 0.06, 0x577277);
+  block(house, localX - 0.44, base + 0.62, localZ + 1.24, 0.69, 1.1, 0.06, 0x5b7771);
+  block(house, localX + 0.67, base + 0.94, localZ + 1.24, 0.62, 0.52, 0.06, 0x577277);
+  const boathouse = bake(house);
+  boathouse.name = '岸边船屋';
+  boathouse.userData.breakable = true;
   for (const [xx, zz] of [
     [-5.4, 10.2],
     [4.9, 19.1],
@@ -370,6 +374,9 @@ boat(236, -5, 1, 0.78, 6);
 boat(550, -29, 2, -0.22, 21);
 
 boat(-309, 63, 1, 1.1, 10);
+boat(-690, -254, 1, 0.08, 0);
+boat(-621, -246, 2, -.38, 16);
+boat(-721, -231, 0, -.16, 13);
 
 // Broken ice near the mouth of the fjord, and freestanding erosion pillars
 // along the sandstone coast. Use fixed local coordinates so the coast and

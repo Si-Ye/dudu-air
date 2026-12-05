@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createGraphicsStore, graphicsDefaults, resolveGraphics, selectMeasuredGraphics } from '../src/core/graphics-preferences.js';
 import { QualityPolicy } from '../src/core/quality-policy.js';
 const q = new QualityPolicy(true);
 assert.equal(q.level,1);
@@ -14,4 +15,41 @@ for(let i=0;i<20;i++) q.sample(100);
 q.sample(30000);
 assert.equal(q.bad,0,'background gap resets evidence');
 assert.equal(q.level,2);
-console.log('PASS auto downgrade, delayed upgrade, manual lock, interrupted sample reset');
+q.setTarget(120);
+q.select('0');
+assert.equal(q.target,120,'a manual preset preserves the configured target');
+q.select('auto',30);
+assert.equal(q.target,30,'a combined selection updates the adaptive target');
+assert.equal(q.level,0,'entering automatic mode preserves the level selected by the caller');
+const samples = [21,13,9].map((renderMs,i) => ({level:2-i,renderMs,frameMs:16.7,firstFrameMs:350}));
+const automatic = selectMeasuredGraphics(samples,120,true);
+assert.equal(automatic.target,60);
+assert.equal(automatic.level,1);
+assert.ok(automatic.metTarget);
+const explicit = selectMeasuredGraphics(samples,120,false);
+assert.equal(explicit.target,120);
+assert.equal(explicit.level,0);
+assert.equal(explicit.metTarget,false);
+console.log('PASS adaptive levels, manual lock, sample interruption and measured target selection');
+
+let stored = null;
+const storage = { getItem: () => stored, setItem: (_, value) => { stored = value; } };
+const first = createGraphicsStore(storage), second = createGraphicsStore(storage);
+first.save({ shadows: '512' });
+second.save({ clouds: 'off' });
+assert.equal(second.get().shadows, '512');
+first.save({ distance: 'far' });
+assert.equal(first.get().clouds, 'off');
+stored = JSON.stringify({ schemaVersion: 99, shadows: 'from a later version' });
+const future = stored;
+assert.equal(first.save({ target: '60' }), false);
+assert.equal(stored, future);
+assert.equal(first.get().target, '60');
+console.log('PASS independent tab edits and forward-version graphics storage');
+for (const level of [0,1,2]) {
+  const classic = resolveGraphics(graphicsDefaults,level,'classic');
+  assert.ok(classic.classic && !classic.cinematic && !classic.waterReflection && !classic.shadowSize);
+  const manual = resolveGraphics({...graphicsDefaults,shadows:'512',reflections:'on',water:'detailed'},level,'classic');
+  assert.ok(manual.waterReflection && manual.reflections && manual.shadowSize===512 && manual.water===3);
+}
+console.log('PASS V13 palette at every quality level and manual overrides');

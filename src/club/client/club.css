@@ -1,0 +1,335 @@
+.club-panel {
+  position: fixed;
+  inset: 0;
+  width: min(650px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(820px, calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  margin: auto;
+  padding: clamp(13px, 3vw, 24px);
+  overflow: auto;
+  color: var(--theme-text);
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border);
+  border-radius: 19px;
+  box-shadow: 0 20px 70px #122c3a80, inset 0 2px 0 var(--theme-surface);
+  font-size: 0.875rem;
+  color-scheme: inherit;
+  container: club-dialog / inline-size;
+}
+.club-panel::backdrop { background: #142e3e99; }
+.club-panel [hidden], #clubHud [hidden], #clubHud[hidden] { display: none !important; }
+.club-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--theme-border);
+}
+.club-panel-head p { margin: 0 0 3px; color: var(--theme-muted); font-size: 0.75rem; font-weight: 750; letter-spacing: .09em; }
+.club-panel-head h2 { margin: 0; font-size: calc(clamp(21px, 4.3vw, 30px) * var(--ui-text-scale,1)); line-height: 1.1; font-weight: 820; }
+#clubPanelBody > * + * { margin-top: 12px; }
+#clubPanelBody > :first-child { margin-top: 14px; }
+#clubMatchInput p { margin: 0; }
+.club-panel button, .club-panel summary, #clubHud button {
+  padding: 7px 10px;
+  min-height: 37px;
+  background: var(--theme-subtle);
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
+  color: var(--theme-text);
+  font-weight: 680;
+  line-height: 1.2;
+}
+.club-panel button:hover:not(:disabled), .club-panel summary:hover { background: var(--theme-tint); }
+.club-panel .club-primary {
+  background: var(--theme-primary);
+  color: var(--theme-on-primary);
+  border-color: var(--theme-primary);
+}
+.club-panel .club-primary:hover:not(:disabled) { background: var(--theme-primary); filter: brightness(.93); }
+.club-form, .club-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.club-connect-form { grid-template-columns: minmax(0, .65fr) minmax(0, 1.6fr) auto; }
+.club-settings, .club-identity { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.club-settings { padding: 11px 9px 9px; }
+.club-wide { grid-column: 1 / -1; }
+.club-panel label { min-width: 0; display: grid; gap: 4px; font-size: 0.75rem; font-weight: 720; }
+.club-panel input, .club-panel select {
+  width: 100%;
+  min-width: 0;
+  min-height: 37px;
+  padding: 6px 8px;
+  border: 1px solid var(--theme-border);
+  border-radius: 7px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.club-panel input:focus-visible, .club-panel select:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 2px; }
+#clubConnectionHint, .club-note { color: var(--theme-muted); font-size: 0.75rem; line-height: 1.55; }
+#clubConnectionHint { display: block; margin-top: 5px; }
+.club-note { margin: 0; }
+.club-connection { padding: 11px; border-radius: 11px; border: 1px solid var(--theme-border); background: var(--theme-subtle); }
+.club-rooms { border-top: 1px solid var(--theme-border); padding-top: 6px; }
+.club-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.club-section-head h3 { margin: 0; font-size: 0.9375rem; }
+.club-room-list { display: grid; gap: 5px; max-height: 180px; overflow: auto; }
+.club-room-entry, .club-room-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  background: var(--theme-subtle);
+  border-radius: 9px;
+  border: 1px solid var(--theme-border);
+  overflow-wrap: anywhere;
+}
+.club-room-entry small, .club-room-banner small, .club-table small { display: block; margin-top: 3px; color: var(--theme-muted); font-size: 0.6875rem; }
+.club-room-banner { background: var(--theme-subtle); padding: 11px; }
+.club-room-banner strong { font-size: 1.0625rem; }
+.club-room-banner output {
+  flex: none;
+  color: var(--theme-on-selected);
+  background: var(--theme-selected);
+  padding: 6px 9px;
+  border-radius: 6px;
+  font: 700 1rem/1.15 var(--mono);
+  letter-spacing: .06em;
+}
+.club-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.club-wait-actions { justify-content: flex-end; }
+.club-config { border-radius: 9px; border: 1px solid var(--theme-border); }
+.club-config summary { border: 0; border-radius: 8px; background: var(--theme-subtle); justify-content: space-between; }
+#clubPanelMessage { overflow-wrap: anywhere; margin: 10px 0 0; padding: 7px 9px; border: 1px solid var(--theme-border); border-radius: 7px; background: var(--theme-tint); }
+#clubPanelMessage[data-kind="error"] { color: #792d23; background: #fae0cd; border-color: #d2a485; }
+#clubPanelMessage[data-kind="copy"] { user-select: all; font: 600 0.8125rem/1.4 var(--mono); }
+#clubPanelMessage[data-kind="copy"] button { margin-left: 5px; }
+.club-table-wrap { overflow-x: auto; }
+.club-table { border-collapse: collapse; width: 100%; font-size: 0.75rem; text-align: left; }
+.club-table th { color: var(--theme-muted); font-size: 0.6875rem; }
+.club-table th, .club-table td { padding: 7px 5px; border-bottom: 1px solid var(--theme-border); vertical-align: middle; }
+.club-table td:first-child { width: 36%; overflow-wrap: anywhere; }
+.club-table td:not(:first-child) { white-space: nowrap; }
+.club-table .club-badge { display: inline-block; color: var(--theme-on-tint); background: var(--theme-tint); margin-inline-start: 5px; padding: 2px 4px; border-radius: 4px; font-size: 0.625rem; }
+.club-table .club-small { font-size: 0.6875rem; min-height: 30px; padding: 4px 5px; }
+.club-table .club-small + .club-small { margin-inline-start: 4px; }
+.club-appearance-swatch {
+  display: inline-block;
+  width: 23px;
+  height: 9px;
+  margin-inline-end: 5px;
+  border-radius: 7px 6px 6px 7px;
+  background: linear-gradient(to right, var(--pilot-skin) 0 38%, var(--paint-main) 38% 68%, var(--paint-trim) 68% 100%);
+  border: 1px solid #658078;
+}
+.club-team-red, .club-panel .club-team-red { color: #a73924; }
+.club-team-blue, .club-panel .club-team-blue { color: #155781; }
+
+body.club-active :is(#play,#restartFlight,#challengeRestart,#modeBtn,#bail,#photoButton,#model,#challengeMenu,#navChallenge,#challengeRead,#challengeRoutes,#crashRestart,#bearingTarget,#routeRead,#targetLock,#targetHud,#aimReticle,#clubLobby,#soloFlight,#autoFlight,#soloFlare,.perfLink),
+body.club-active #navDialog :is(#setRoute, #clearRoute, #regionChoices, .chartPin),
+body.club-active:not([data-club-phase="playing"]) .flightHint,
+body:not(.club-active) #clubInputHints,
+body.club-active #controlHints > :not(#clubInputHints),
+body.club-active.club-no-weapons :is(#gunFire,#missileFire),
+body.club-active.club-dead :is(#stuntToggle,#gunFire,#missileFire,#boost,#joystick) { display: none !important; }
+
+#clubCombatControls > [hidden] { display: none !important; }
+body.club-active #clubCombatControls {
+  right: max(10px, var(--stage-safe-right));
+  bottom: max(10px, var(--stage-safe-bottom));
+  width: auto;
+  height: auto;
+  display: grid;
+  grid-template-columns: repeat(2, 55px);
+  grid-template-areas: "flare lock" "stunt missile" "gun boost";
+  gap: 7px;
+  z-index: 6;
+}
+body.club-active #clubCombatControls > button {
+  position: relative;
+  inset: auto;
+  justify-self: stretch;
+  width: 100%;
+  min-width: 44px;
+  height: 49px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 3px;
+  touch-action: none;
+  transform: none;
+}
+body.club-active #clubCombatControls #gunFire { grid-area: gun; }
+body.club-active #clubCombatControls #boost { grid-area: boost; }
+body.club-active #clubCombatControls #missileFire { grid-area: missile; }
+body.club-active #clubCombatControls #stuntToggle { grid-area: stunt; }
+#clubCombatControls [data-hud="flare"] { grid-area: flare; }
+#clubCombatControls [data-hud="lock"] { grid-area: lock; }
+#clubCombatControls [data-hud] { font-size: 0.875rem; line-height: 1; }
+#clubCombatControls [data-hud] span { font-size: 0.625rem; }
+#clubCombatControls [data-hud][aria-pressed="true"] { background: #396761; }
+body.club-active #joystick {
+  left: max(10px, var(--stage-safe-left));
+  bottom: max(10px, var(--stage-safe-bottom));
+}
+
+#clubHud {
+  --club-ui: #102e35e8;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  color: #fffae9;
+  pointer-events: none;
+  font-size: 0.75rem;
+  line-height: 1.15;
+}
+#clubHud button {
+  min-height: 34px;
+  color: inherit;
+  background: var(--club-ui);
+  border-color: #73a095;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+#clubHud button:hover:not(:disabled), #clubHud button[aria-pressed="true"] { background: #32655f; }
+.club-hud-ribbon {
+  position: absolute;
+  top: calc(var(--hud-y, 56px) + 54px + var(--stage-safe-top));
+  right: max(12px, var(--stage-safe-right));
+}
+.club-hud-ribbon { right: auto; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+body.immersive .club-hud-ribbon { top: calc(10px + var(--stage-safe-top)); }
+#clubScore, #clubFreeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 calc(clamp(14px, 2.8cqw, 19px) * var(--ui-text-scale,1))/1 var(--mono);
+  padding: 5px 8px;
+  background: var(--club-ui);
+  border: 1px solid #83aca0;
+  border-radius: 9px;
+  color: #f8e3b0;
+  box-shadow: 0 2px 4px #20343a35;
+}
+#clubScoreRed, #clubScoreBlue { padding: 2px 4px; border-radius: 4px; }
+#clubScoreRed { color: #ffcdb2; background: #8b3029; }
+#clubScoreBlue { color: #dfedff; background: #22587d; }
+#clubFreeCount, #clubSquad { font-size: 0.6875rem; }
+#clubSquad { margin-top: 3px; text-shadow: 0 1px 3px #101f25, 0 1px 5px #101f25; font-weight: 750; }
+#clubMarkers { position: absolute; inset: 0; z-index: -1; }
+.club-aircraft-marker {
+  position: absolute;
+  transform: translate(var(--club-marker-shift, -50%), -50%);
+  max-width: min(42%, 210px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #e4f6ff;
+  font-weight: 800;
+  background: #184e71e0;
+  border: 1px solid #aff0ff;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px #203b46b8;
+  padding: 2px 5px;
+}
+.club-aircraft-marker[data-relation="enemy"] { color: #ffdfcf; background: #7e2e23eb; border-color: #ffa37e; border-radius: 3px; }
+.club-aircraft-marker[data-selected="true"] { outline: 2px solid #ffe393; outline-offset: 2px; }
+#clubThreat, #clubCombatNotice, #clubBoundary {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  max-width: 72%;
+  padding: 5px 8px;
+  border: 1px solid #b6c5a1;
+  border-radius: 7px;
+  background: var(--club-ui);
+  text-align: center;
+  color: #ffeabc;
+  font-weight: 800;
+}
+#clubThreat[data-tone="protection"] {
+  left: max(var(--gutter), env(safe-area-inset-left));
+  top: calc(var(--hud-y) + 68px + var(--stage-safe-top));
+  transform: none;
+}
+@container flight (width < 530px) {
+  #clubThreat[data-tone="protection"] { top: calc(var(--hud-y) + 168px + var(--stage-safe-top)); }
+}
+#clubThreat[data-tone="danger"], #clubCombatNotice[data-tone="danger"], #clubBoundary { border-color: #ffb382; background: #792c23ee; }
+#clubBoundary { top: 36%; }
+#clubCombatNotice { top: 60%; }
+#clubKillFeed {
+  position: absolute;
+  top: calc(var(--hud-y, 56px) + 93px);
+  right: max(12px, var(--stage-safe-right));
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+#clubKillFeed li { max-width: min(38vw, 240px); overflow-wrap: anywhere; background: var(--club-ui); border-radius: 5px; padding: 4px 5px; }
+.club-spectator {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  transform: translateX(-50%);
+  min-width: 156px;
+  padding: 8px 10px;
+  text-align: center;
+  background: var(--club-ui);
+  border: 1px solid #91b59f;
+  border-radius: 10px;
+}
+.club-spectator strong { color: #ffe4a6; }
+.club-spectator #clubWatch { margin-top: 5px; }
+.club-spectator .club-actions { justify-content: center; margin-top: 6px; }
+#clubCross { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 500 1.5rem/1 var(--mono); color: #ffefb6d4; text-shadow: 0 1px 2px #12363b; }
+
+@media (max-width: 500px) {
+  .club-panel { width: calc(100vw - 18px); max-height: calc(100dvh - 18px); }
+}
+@container club-dialog (width < 480px) {
+  .club-connect-form, .club-join-form { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+  .club-connect-form button, .club-join-form button { grid-column: 1 / -1; }
+  .club-table th, .club-table td { padding: 6px 3px; }
+  .club-table td:first-child { width: 33%; }
+  .club-table .club-small { padding: 3px; min-height: 32px; }
+  .club-room-banner output { font-size: 0.8125rem; }
+}
+@container flight (width < 580px) {
+  .club-hud-ribbon { top: calc(var(--hud-y, 44px) + 97px + var(--stage-safe-top)); }
+  #clubKillFeed { right: 7px; top: calc(var(--hud-y, 44px) + 139px); }
+}
+@container flight (height < 480px) {
+  .club-hud-ribbon { top: calc(var(--hud-y, 44px) + 45px + var(--stage-safe-top)); }
+  #clubKillFeed { top: calc(var(--hud-y, 44px) + 84px); }
+  .club-spectator { bottom: 16%; }
+}
+@media (pointer: fine) {
+  body.club-active #clubCombatControls.commands { display: none; }
+}
+@media (pointer: coarse) {
+  body.club-active .flightHint { display: none !important; }
+}
+@container flight (width >= 580px) and (height < 480px) {
+  body.club-active #clubCombatControls {
+    grid-template-columns: repeat(3, 51px);
+    grid-template-areas: "stunt flare lock" "missile gun boost";
+  }
+  #clubKillFeed li:nth-child(n + 3) { display: none; }
+}
+.club-capacity > span {display:flex;align-items:center;gap:.65rem;min-height:40px;}
+.club-panel .club-capacity input[type=range] {min-width:0;flex:1;min-height:32px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--theme-primary);}
+.club-capacity b {min-width:3em;text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap;}
+#clubChartBoundary {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;}
+#clubChartBoundary circle {fill:rgba(13,143,194,.08);stroke:#147fa7;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:7 3;}

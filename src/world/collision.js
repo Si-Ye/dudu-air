@@ -3,21 +3,28 @@ import * as T from 'three';
 import { V, clamp } from '../core/math.js';
 import { fleet, outcrops, piers } from './harbors.js';
 import { rig } from '../models/aircraft.js';
-import { landmarkFloorAt, nearbyLandmarks } from './landmarks.js';
+import { landmarkFloorAt, landmarkSites, nearbyLandmarks } from './landmarks.js';
+import { mapDepth, mapWidth, worldDelta } from './regions.js';
+import { RescueCollider } from './rescue-collision.js';
 
 const terrainRoots = landforms,
   ledgeRay = new T.Raycaster(),
   ledgeTop = V(),
   ledgeDown = V(0, -1, 0);
 
-function groundAt(x, z) {
+function terrainAt(x, z, tiled = false) {
   let y = 0;
   for (const g of terrainRoots) {
     const d = g.userData,
-      dx = x - g.position.x,
-      dz = z - g.position.z;
+      dx = tiled ? worldDelta(x - d.x, mapWidth) : x - g.position.x,
+      dz = tiled ? worldDelta(z - d.z, mapDepth) : z - g.position.z;
     if (Math.abs(dx) <= d.rx && Math.abs(dz) <= d.rz) y = Math.max(y, d.heightAt(dx, dz));
   }
+  return y;
+}
+
+function pierFloorAt(x, z) {
+  let y = 0;
   for (const p of piers) {
     const xx = (x - p.isle.position.x) / p.s,
       zz = (z - p.isle.position.z - p.start) / p.s;
@@ -27,6 +34,11 @@ function groundAt(x, z) {
     )
       y = Math.max(y, 0.83 * p.s);
   }
+  return y;
+}
+
+function groundAt(x, z) {
+  let y = Math.max(terrainAt(x, z), pierFloorAt(x, z));
   for (const l of outcrops) {
     if (Math.abs(x - l.g.position.x) > 31 || Math.abs(z - l.g.position.z) > 17) continue;
     l.g.updateWorldMatrix(true, true);
@@ -35,6 +47,35 @@ function groundAt(x, z) {
     if (hit) y = Math.max(y, hit.point.y);
   }
   return Math.max(y, landmarkFloorAt(x, z));
+}
+
+const rescueCollider = new RescueCollider(terrainAt, pierFloorAt);
+
+function prepareRescueCollision(position, velocity, dt, airborne) {
+  rescueCollider.prepare(position, velocity, dt);
+  const { min, max } = rescueCollider.bounds;
+  if (min.y > 210) return;
+  const close = (root, width, depth) =>
+    root.position.x >= min.x - width && root.position.x <= max.x + width &&
+    root.position.z >= min.z - depth && root.position.z <= max.z + depth;
+  const add = object => {
+    if (object.isMesh && object.frustumCulled) rescueCollider.add(object);
+  };
+  for (const island of terrainRoots) {
+    const { rx, rz } = island.userData;
+    if (!close(island, rx, rz)) continue;
+    if (airborne) add(island.children[0]);
+    for (let i = 1; i < island.children.length; i++) island.children[i].traverseVisible(add);
+  }
+  for (const site of landmarkSites) {
+    if (close(site.root, 100, 100)) site.root.traverseVisible(add);
+  }
+  for (const { g } of outcrops) {
+    if (close(g, 35, 20)) g.traverseVisible(add);
+  }
+  for (const { g, len, solid } of fleet) {
+    if (close(g, len + 2, len + 2)) rescueCollider.add(solid);
+  }
 }
 
 // Collision probes are swept along the flight path, including roll and pitch.
@@ -46,6 +87,33 @@ const hull = [
   V(-2.18, 0.04, -4.74),
   V(-3.68, 1.99, 0),
 ];
+
+// Equally spaced elliptical sections approximate the fuselage volume.
+const fuselage = [
+  [-3.6, .07, .43, .48], [-2.4, .04, .53, .62], [-1.2, .02, .65, .72],
+  [0, .02, .69, .76], [1.2, .05, .65, .73], [2.4, .07, .51, .6], [3.6, .09, .26, .33],
+];
+const fuselageArea = fuselage.reduce((sum, [, , height, width]) => sum + height * width, 0),
+  fuselageRotation = new T.Matrix4(),
+  waterRotation = new T.Quaternion(),
+  waterPoint = V();
+
+function fuselageSubmerged(y, q) {
+  if (y > 4.2) return false;
+  const m = fuselageRotation.makeRotationFromQuaternion(q).elements;
+  let wet = 0;
+  for (const [x, center, height, width] of fuselage) {
+    const centerY = y + x * m[1] + center * m[5],
+      verticalRadius = Math.hypot(height * m[5], width * m[9]);
+    if (centerY < -verticalRadius) wet += height * width;
+    else if (centerY < verticalRadius && verticalRadius > 0) {
+      const depth = -centerY / verticalRadius;
+      const fraction = .5 + (Math.asin(depth) + depth * Math.sqrt(1 - depth * depth)) / Math.PI;
+      wet += height * width * fraction;
+    }
+  }
+  return wet >= .65 * fuselageArea;
+}
 
 const hitRay = new T.Raycaster(),
   beforeP = V(),
@@ -86,17 +154,25 @@ function contact(p, q) {
         label,
       };
   };
+  if (fuselageSubmerged(p.y, q)) {
+    waterPoint.set(p.x, 0, p.z);
+    save(0, waterPoint, true);
+  } else if (fuselageSubmerged(rig.position.y, rig.quaternion)) {
+    let start = 0, end = 1;
+    for (let i = 0; i < 8; i++) {
+      const t = (start + end) / 2;
+      waterRotation.copy(q).slerp(rig.quaternion, t);
+      if (fuselageSubmerged(T.MathUtils.lerp(p.y, rig.position.y, t), waterRotation)) end = t;
+      else start = t;
+    }
+    waterPoint.copy(p).lerp(rig.position, end).setY(0);
+    save(end, waterPoint, true);
+  }
   for (const probe of hull) {
     hitA.copy(probe).applyQuaternion(q).add(p);
     hitB.copy(probe).applyQuaternion(rig.quaternion).add(rig.position);
     sweep.subVectors(hitB, hitA);
     const d = sweep.length();
-    if (hitB.y <= 0) {
-      const u = hitA.y > 0 ? clamp(hitA.y / (hitA.y - hitB.y), 0, 1) : 0;
-      const pos = hitA.clone().lerp(hitB, u);
-      pos.y = 0;
-      save(u, pos, true);
-    }
     if (d > 0.00001 && nearby.length) {
       hitRay.set(hitA, sweep.multiplyScalar(1 / d));
       hitRay.far = d + 0.015;
@@ -118,4 +194,4 @@ function contact(p, q) {
   return best;
 }
 
-export { beforeP, beforeQ, contact, groundAt };
+export { beforeP, beforeQ, contact, groundAt, prepareRescueCollision, rescueCollider, terrainAt };

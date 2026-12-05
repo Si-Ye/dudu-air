@@ -5,6 +5,9 @@ import { cabin, crate, cutLog, deck, footing, LandmarkSite, railing, terrainY, t
 import { surface } from './materials.js';
 import { mapDepth, mapWidth, worldDelta } from './regions.js';
 import { addTrees, palmHeight, placeTrees } from './trees.js';
+import { getGraphicsSettings } from '../ui/quality.js';
+import { observatory } from './observatory-harbor.js';
+import { ARCH, ATOLL_CABINS, FJORD_CABINS, LIGHTHOUSE, WAREHOUSE, lighthouseShape } from '../club/shared/cover.js';
 
 const metal = { paint: surface.metal };
 const coral = { paint: surface.coral };
@@ -26,16 +29,15 @@ function buoy(site, x, z, tint) {
   site.round(x, .94, z, .11, .13, .11, tint, metal);
 }
 
-function lighthouse(site, x, z) {
-  const y = footing(x, z, 3.6, 3.6) + .1;
+function lighthouse(site) {
+  const { x, z, lowerRise, bands, colliderTopRadius, colliderBaseRadius, sides } = LIGHTHOUSE;
+  const { base: y, solidHeight } = lighthouseShape(footing);
   site.post(x, y - 1.1, z, 2.22, 3.15, 0x9b9e84, coral);
   const cream = 0xe9dec0;
   const brick = 0xbb583f;
-  let height = y + .4;
-  for (const [rise, radius, color] of [
-    [2.43, 1.86, cream], [1.57, 1.73, brick], [2.22, 1.61, cream],
-    [1.49, 1.50, brick], [1.28, 1.40, cream],
-  ]) {
+  let height = y + lowerRise;
+  for (const [i, [rise, radius]] of bands.entries()) {
+    const color = i % 2 ? brick : cream;
     site.part(taperedTower, x, height + rise / 2, z, radius, rise, radius, color, coral);
     height += rise;
   }
@@ -61,16 +63,15 @@ function lighthouse(site, x, z) {
     site.box(x, y + step, z + 1.61, .36, .64, .12, 0x35535b, metal);
   }
   site.box(x, y + 1.12, z + 1.82, .76, 1.46, .17, 0x35535b, metal);
-  site.solid(new T.CylinderGeometry(1.36, 1.94, height - y + 2.42, 16),
-    x, (height + y + 2.42) / 2, z, 1, 1, 1, '撞击灯塔');
+  site.solid(new T.CylinderGeometry(colliderTopRadius, colliderBaseRadius, solidHeight, sides),
+    x, y + solidHeight / 2, z, 1, 1, 1, '撞击灯塔').userData.clubWeaponCover = true;
 }
 
 const harbor = new LandmarkSite(scene, '海风港湾·灯塔与仓栈', -37, -51);
-lighthouse(harbor, -36, -60);
+lighthouse(harbor);
 deck(harbor, -27.2, 1.76, -46, 19, 8.4, { posts: 6 });
-const warehouse = cabin(harbor, -31.1, -48, {
-  width: 8.4, depth: 4.7, height: 3.25, rise: 1.39,
-  wall: 0xc8ae7f, roof: 0xa65342, base: 1.80,
+const warehouse = cabin(harbor, WAREHOUSE.x, WAREHOUSE.z, {
+  ...WAREHOUSE, wall: 0xc8ae7f, roof: 0xa65342,
 });
 harbor.box(-31.1, warehouse.y + 1.25, warehouse.front + .2, 2.1, 2.44, .24, 0x496e6b, metal);
 harbor.box(-31.1, warehouse.y + 1.25, warehouse.front + .34, .075, 2.3, .055, 0x325150, metal);
@@ -119,13 +120,14 @@ harbor.solidBox(craneX, craneY + 3.25, craneZ, 1.37, 6.5, 1.22, '撞击吊机');
 harbor.solidBox(craneX + 1.75, craneY + 6.35, craneZ, 9, .48, 1.2, '撞击吊臂');
 
 const atoll = new LandmarkSite(scene, '椰影环礁·渔村与椰林', 285, -12);
-for (const [x, z, width, depth, wall, roof, windows, stairs] of [
-  [278.5, -12.3, 5.1, 3.7, 0xd1b284, 0xb49358, 2, 2.9],
-  [287.2, -17.7, 6.0, 4.65, 0xb89570, 0xa98b54, 2, 4.6],
-  [296.1, -12.1, 5.5, 4.25, 0x9db899, 0xc79d5d, 1, 2.65],
-]) {
+const atollStyles = [
+  [0xd1b284, 0xb49358, 2, 2.9], [0xb89570, 0xa98b54, 2, 4.6], [0x9db899, 0xc79d5d, 1, 2.65],
+];
+for (const [i, spec] of ATOLL_CABINS.entries()) {
+  const { x, z, width } = spec;
+  const [wall, roof, windows, stairs] = atollStyles[i];
   const hut = cabin(atoll, x, z, {
-    width, depth, height: 2.45, rise: 1.65, wall, roof, windows, stairs, roofPaint: surface.timber,
+    ...spec, wall, roof, windows, stairs, roofPaint: surface.timber,
   });
   atoll.box(x + width * .32, hut.y + .15, hut.front + .48, .58, .19, .53, 0xb08d65, timber);
 }
@@ -183,9 +185,11 @@ for (const [x, z, tint] of [[300, -7.7, 0xd59e62], [304, -10.1, 0x6f9d91]]) {
 }
 
 const fjord = new LandmarkSite(scene, '霜杉峡湾·寒地木屋与观景台', 552, -98);
-for (const [x, z, width, wall] of [[543.0, -100.4, 6.8, 0x9b6d55], [562.0, -96, 5.4, 0xb18864]]) {
+for (const [i, spec] of FJORD_CABINS.entries()) {
+  const { x, z, width } = spec;
+  const wall = [0x9b6d55, 0xb18864][i];
   const lodge = cabin(fjord, x, z, {
-    width, depth: 4.6, height: 2.9, rise: 1.5, wall, roof: 0x55737a,
+    ...spec, wall, roof: 0x55737a,
     wallPaint: surface.timber, roofPaint: surface.slate, snow: true, stairs: 4.8,
   });
   fjord.box(x - width * .28, lodge.roofY + 1.69, z - .72, .64, 1.6, .6, 0x596b6a, slate);
@@ -227,16 +231,10 @@ for (const [x, z, sx, sy, sz] of [
 }
 
 const mesa = new LandmarkSite(scene, '赭岩海峡·海蚀拱桥与矿场', -335, 28);
-const rockOutline = [
-  [-13.8, -1.0], [-13.7, 3.1], [-11.9, 8.0], [-9.4, 11.9], [-5.5, 15.0], [-.8, 16.2],
-  [3.6, 15.6], [7.8, 13.3], [11.7, 9.1], [13.4, 4.45], [13.95, -.96],
-  [7.5, -1.0], [7.2, 3.0], [5.9, 6.0], [3.45, 8.76], [.41, 10.05],
-  [-2.16, 9.8], [-4.9, 8.25], [-6.55, 5.56], [-7.62, 2.72], [-7.4, -1.0],
-];
-const archShape = new T.Shape(rockOutline.map(([x, y]) => new T.Vector2(x, y)));
+const archShape = new T.Shape(ARCH.outline.map(([x, y]) => new T.Vector2(x, y)));
 const arch = new T.ExtrudeGeometry(archShape, {
-  depth: 4.8, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: .58, bevelThickness: .66,
-}).translate(0, 0, -2.4);
+  depth: ARCH.depth, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: .58, bevelThickness: .66,
+}).translate(0, 0, -ARCH.depth / 2);
 const archPosition = arch.getAttribute('position');
 const archUV = [];
 for (let i = 0; i < archPosition.count; i++) {
@@ -247,8 +245,8 @@ for (let i = 0; i < archPosition.count; i++) {
 }
 arch.setAttribute('uv', new T.Float32BufferAttribute(archUV, 2));
 arch.computeVertexNormals();
-mesa.part(arch, -333.1, 0, 42.3, 1, 1, 1, 0xc6895e, sandstone);
-mesa.solid(arch, -333.1, 0, 42.3, 1, 1, 1, '撞击拱岩');
+mesa.part(arch, ARCH.x, 0, ARCH.z, 1, 1, 1, 0xc6895e, sandstone);
+mesa.solid(arch, ARCH.x, 0, ARCH.z, 1, 1, 1, '撞击拱岩').userData.clubWeaponCover = true;
 for (const [x, z, sx, sy, sz] of [
   [-348.1, 44.9, 2.32, 3.7, 2.05], [-344.1, 37.9, 2.30, 1.31, 2.1],
   [-321.0, 39.5, 2.38, 2.41, 2.23], [-317.7, 44.7, 1.54, 2.92, 1.44],
@@ -344,16 +342,19 @@ for (const [x, z, r] of [
 
 siteTrees(mesa, 'juniper', [[-349, 24, 1.12, .2], [-351.6, 20.9, .85, 2.3], [-344.8, 25.9, .92, -.8]]);
 
-const landmarkSites = [harbor, atoll, fjord, mesa];
+const landmarkSites = [harbor, atoll, fjord, mesa, observatory];
 for (const site of landmarkSites) site.finish();
+const landmarkSize = new T.Vector3();
 
 function placeLandmarks(anchor) {
+  const { distance: selectedDistance } = getGraphicsSettings();
   for (const site of landmarkSites) {
     const dx = worldDelta(site.x - anchor.x, mapWidth);
     const dz = worldDelta(site.z - anchor.z, mapDepth);
     site.root.position.set(anchor.x + dx, 0, anchor.z + dz);
     const distance = Math.hypot(dx, anchor.y * .78, dz);
-    site.root.visible = distance < 460;
+    const reach = selectedDistance === 'auto' ? 460 : selectedDistance + site.solidBounds.getSize(landmarkSize).length() * .5;
+    site.root.visible = distance < reach;
     site.smallDetails.visible = distance < (site.smallDetails.visible ? 142 : 125);
     if (site.root.visible) placeTrees(site.root, anchor);
   }

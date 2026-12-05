@@ -1,0 +1,128 @@
+/* Moving-world controls keep their contrast through sunlight, fog and cloud. */
+.stage, #clubHud { --hud-surface:var(--theme-instrument); font-family:var(--deck-font); }
+#flightHeader {border:0;border-bottom:1px solid var(--theme-border);gap:clamp(5px,1vw,14px);}
+#flightHeader .live {border-inline-start:1px solid var(--theme-border);padding-inline-start:12px;font-weight:500;}
+#flightHeader .led {background:var(--theme-primary);box-shadow:none;}
+#flightHeader :is(.topActions button,#toolsMenu>summary),body #foldHeader {border:1px solid transparent;border-radius:6px;}
+#flightHeader .topActions button:hover,#flightHeader #toolsMenu>summary:hover {border-color:var(--theme-border);color:var(--theme-text);}
+#toolsMenu .headerBtns {border:1px solid var(--theme-border);border-radius:8px;padding:5px;gap:2px;}
+#toolsMenu .headerBtns :is(button,a) {text-align:left;border:0;border-radius:4px;background:transparent;font-weight:510;}
+#toolsMenu .headerBtns :is(button,a):hover {background:var(--theme-subtle);color:var(--theme-text);}
+body .hudRail :is(.info,.utilityTools,.viewTools,#compass),body .compassReadout {
+  color:var(--theme-text);border:1px solid var(--theme-border);border-radius:7px;box-shadow:none;background:var(--theme-instrument);
+}
+body .hudRail :is(.utilityTools,.viewTools){padding:2px;gap:1px;}
+body .hudRail :is(.utilityTools,.viewTools) button {border:0;border-radius:4px;color:var(--theme-text);background:transparent;}
+body .hudRail .metric {color:var(--theme-muted);font:0.625rem/1.2 var(--deck-font);}
+body .hudRail .metric strong, #trackNow, #challengeTime, #clubClock {color:var(--theme-text);font-family:var(--deck-digits);font-variant-numeric:tabular-nums;}
+body .hudRail .metric strong{font-size:calc(clamp(16px,2.4cqw,26px) * var(--ui-text-scale,1));font-weight:550;}
+body .hudRail .metric+.metric {border-inline-start:1px solid var(--theme-border);padding-inline-start:9px;}
+body .hudRail .compassReadout{border:0;background:transparent;}
+body .bearingIndex{border-color:var(--theme-primary);}
+body:not(.inspecting):not(.photoMode) .flightHint {color:var(--theme-text);border:1px solid var(--theme-border);border-radius:6px;box-shadow:none;}
+.flightHint #phase {background:var(--deck-recess);color:var(--theme-selected);border-radius:4px;}
+.flightHint kbd,#clubInputHints kbd {color:var(--theme-text);border:1px solid var(--theme-border);border-radius:3px;background:var(--theme-subtle);box-shadow:none;font-family:var(--deck-digits);}
+body .stage #notice,body #immersionToast,body #challengeRead {color:var(--theme-text);background:var(--theme-instrument);border:1px solid var(--theme-border);border-radius:7px;box-shadow:none;}
+#challengeRead #challengeTitle {color:var(--theme-selected);font-weight:550;} #challengeRead p{color:var(--theme-muted);}
+#challengeRead button {color:var(--theme-text);border:1px solid var(--theme-border);background:var(--theme-subtle);border-radius:5px;}
+#groundAlert {position:absolute;z-index:6;left:50%;top:calc(var(--hud-y) + clamp(50px,10cqh,90px));transform:translateX(-50%);pointer-events:none;
+  padding:5px 14px;border:1px solid currentColor;border-radius:4px;background:#17120ef5;color:var(--deck-warning);
+  font:700 calc(clamp(15px,2.2cqw,23px) * var(--ui-text-scale,1))/1.2 var(--deck-digits);letter-spacing:.075em;}
+#groundAlert[data-alert=pullUp]{color:#fff;background:#a92a25;border-color:#ff8b80;}
+body .stage #groundAlert:not([hidden]) + #notice{top:calc(var(--hud-y) + clamp(50px,10cqh,90px) + clamp(34px,5cqh,48px));}
+#groundAlert[hidden],.inspecting #groundAlert,.photoMode #groundAlert{display:none;}
+body #stuntWheel {background:radial-gradient(circle,#101419f5 0 36%,var(--theme-border) 37% 38%,var(--theme-instrument) 39% 68%,transparent 69%);}
+#stuntWheel :is(.act,#wheelClose){border-color:var(--theme-border);box-shadow:none;}
+#stuntWheel .actName small {font-family:var(--deck-digits);font-weight:400;color:var(--theme-muted);}
+#stuntWheel .act[aria-pressed=true] .actName small{color:var(--theme-on-primary);}
+body .stage #joystick {border-color:#bac6c97d;background:radial-gradient(circle,#232a3040 0 42%,#10151b80 43% 100%);box-shadow:inset 0 0 0 1px #14171b99;}
+body .stage #knob {background:#d5e1dea8;border:1px solid #f3f6ee;box-shadow:none;}
+body .stage .commands button {background:var(--theme-instrument);border-color:#aab4bc99;color:#f3f4ef;box-shadow:none;}
+body .stage .commands button:active {color:var(--theme-on-primary);background:var(--theme-primary);}
+body .stage .commands button[data-spent=true]{opacity:.48;}
+body .stage #bail{color:var(--deck-warning);} body .stage #gunFire{background:#302a2ae5;border-color:#ca8575;}
+#clubHud :is(#clubScore,#clubFreeBadge,#clubThreat,#clubCombatNotice,#clubBoundary,.club-spectator) {color:var(--theme-text);background:var(--theme-instrument);border:1px solid var(--theme-border);border-radius:6px;box-shadow:none;}
+#clubHud :is(#clubScoreRed,#clubScoreBlue,#clubClock,#clubHp){font-family:var(--deck-digits);}
+#clubHud #clubScoreRed{color:#ffb0a8;} #clubHud #clubScoreBlue{color:#a2d2ff;}
+#clubHud #clubThreat {color:var(--theme-selected);}
+#clubHud #clubThreat[data-tone=danger] {color:#fff3ef;border-color:#f6a797;background:#74392fee;}
+#clubHud #clubThreat[data-tone=protection] {color:#bfe8d9;}
+#clubHud #clubBoundary{color:var(--deck-warning);} #clubHud #clubKillFeed li{background:var(--theme-instrument);color:var(--theme-text);}
+#clubHud .club-aircraft-marker{font-family:var(--deck-font);}
+#photoUI :is(.photoTitle,#photoStatus,.photoSettings,.photoHelp,.photoActions){border-radius:7px;border-color:var(--theme-border);box-shadow:none;}
+#photoUI :is(.photoSettings button,input,select) {font-family:var(--deck-font);border-radius:5px;}
+#photoUI .photoActions #photoShutter{border:2px solid var(--theme-muted);background:var(--deck-recess);}
+#photoUI .photoActions #photoShutter i{background:var(--theme-primary);}
+#perfDisplay,body .stage .error {color:var(--theme-text);background:var(--theme-instrument);border:1px solid var(--theme-border);border-radius:7px;}
+#perfDisplay {font:0.8125rem/1.5 var(--deck-digits);} body .stage .error{border-inline-start:3px solid var(--deck-danger);}
+@media(max-width:480px){#flightHeader .live{padding-inline-start:5px;}body .hudRail .metric+.metric{padding-inline-start:4px;}}
+
+#toolsMenu .flightMenuGroup{display:grid;grid-column:1/-1;grid-template-columns:1fr 1fr;gap:2px;}
+#toolsMenu .flightMenuGroup+.flightMenuGroup{border-top:1px solid var(--theme-border);padding-top:3px;}
+#aimMarker span{border-radius:3px;} #aimMarker[data-phase=locked]{color:var(--deck-warning);}
+
+/* Paper panels and the dark glazing over a moving sky have separate foreground contrast. */
+:is(.hudRail,.flightHint,#stuntWheel,#clubHud,#perfDisplay,#notice,#immersionToast,#challengeRead,.commands){
+  --theme-text:#f4f8fa;--theme-muted:#d5e3ea;--theme-border:#7e939f;--theme-subtle:#324b59;
+  --deck-recess:#162c39;--theme-selected:#f5d995;--theme-on-selected:#26303c;
+}
+#clubHud :is(#clubThreat,#clubBoundary){background:var(--theme-instrument);}
+
+#clubCombatRead {
+  position:absolute; left:max(16px,var(--stage-safe-left)); bottom:calc(57px + var(--stage-safe-bottom));
+  display:flex; align-items:stretch; width:max-content; overflow:hidden; color:var(--theme-text);
+  background:var(--theme-instrument); border:1px solid var(--theme-border); border-radius:6px;
+  font:500 0.75rem/1.25 var(--deck-font); pointer-events:none;
+}
+#clubCombatRead[hidden], #clubHealth[hidden] {display:none;}
+#clubCombatRead svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+#clubHealth {
+  --integrity:#a6e6d1; display:grid; align-content:center; gap:4px; min-width:92px; padding:8px 12px;
+  border-inline-start:3px solid var(--integrity); background:var(--deck-recess);
+}
+#clubHealth[data-state=damaged] {--integrity:#ffcf7f;}
+#clubHealth[data-state=critical],.equipment-slot.slot-alert {--integrity:#ff9e91;}
+.integrity-line,.slot-label {display:flex;align-items:center;gap:5px;}
+.integrity-line {color:var(--integrity); font:600 0.625rem/1 var(--deck-digits);}
+#clubHealth .integrity-line svg {width:19px;height:19px;}
+#clubHp {color:#fff;font:700 1.875rem/.95 var(--deck-digits);font-variant-numeric:tabular-nums;}
+#clubHpBar {appearance:none;width:100%;height:4px;border:none;background:#495962;border-radius:0;}
+#clubHpBar::-webkit-meter-bar {border:none;height:4px;background:#495962;border-radius:0;}
+#clubHpBar::-webkit-meter-optimum-value {background:var(--integrity);}
+#clubHpBar::-moz-meter-bar {background:var(--integrity);}
+.equipment-slot {display:grid;align-content:center;gap:3px;min-width:69px;padding:7px 10px;border-inline-start:1px solid #73869165;}
+#clubHealth[hidden]+.equipment-slot {border:0;}
+.slot-label {color:var(--theme-muted);font-size:0.75rem;white-space:nowrap;}
+.equipment-slot b {color:#fff;font:650 1.3125rem/1 var(--deck-digits);font-variant-numeric:tabular-nums;}
+#clubCombatRead small {color:var(--theme-muted);font-size:0.6875rem;line-height:1.15;white-space:nowrap;}
+#clubHealth small, #clubCombatRead .slot-alert small {color:var(--integrity);}
+@media (pointer:fine) {
+  .stage:has(.flightHint.desktop-hidden) #clubCombatRead {bottom:max(12px,var(--stage-safe-bottom));}
+}
+@media (pointer:coarse) {
+  #clubHud #clubCombatRead {left:50%;bottom:var(--hand-bottom);transform:translateX(-50%);}
+  #clubHealth {min-width:59px;padding:5px 7px;gap:3px;}
+  #clubHp {font-size:1.3125rem;}
+  #clubHealth .integrity-line svg {display:none;}
+  .equipment-slot {min-width:53px;padding:4px 6px;gap:2px;}
+  .equipment-slot b {font-size:1rem;}
+  .slot-label,#clubCombatRead small {font-size:0.625rem;}
+  .slot-label {gap:3px;}
+  .slot-label svg {width:12px;height:12px;}
+  #clubHud :is(#clubScore,#clubFreeBadge) {min-height:44px;}
+  #clubCombatControls [data-hud=lock][aria-pressed=true] {color:#ffe2a3;border:2px solid currentColor;background:#49504b;}
+  @container flight (width >= 530px) and (height < 480px) {
+    .club-hud-ribbon {top:calc(var(--hud-y) + 52px + var(--stage-safe-top));}
+  }
+  @container flight (width >= 720px) or (width < 530px) {
+    #clubHealth {min-width:70px;padding:6px 8px;}
+    #clubHp {font-size:1.5rem;}
+    .equipment-slot {min-width:59px;padding:5px 7px;}
+    .equipment-slot b {font-size:1.1875rem;}
+    .slot-label {font-size:0.75rem;}
+    #clubCombatRead small {font-size:0.6875rem;}
+  }
+  @container flight (width < 530px) {
+    #clubHud #clubCombatRead {bottom:calc(var(--hand-bottom) + var(--controls-height) + 18px);}
+  }
+}

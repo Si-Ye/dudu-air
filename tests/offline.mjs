@@ -1,9 +1,10 @@
+import { artifactPath } from './release-target.mjs';
 import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launchBrowser } from './browser.mjs';
 
-const artifact = fileURLToPath(new URL('../dist/dudu-flight-v11.html', import.meta.url));
+const artifact = fileURLToPath(new URL('../' + artifactPath, import.meta.url));
 if (!process.env.TEST_URL) await access(artifact);
 const url = process.env.TEST_URL || pathToFileURL(artifact).href;
 const browser = await launchBrowser();
@@ -16,12 +17,21 @@ try {
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
   page.on('request', request => { if (/^https?:/.test(request.url())) remote.push(request.url()); });
   await page.goto(url);
+  await page.waitForFunction(() => !document.querySelector('#launchScreen:not([hidden])'));
+  if (await page.locator('#pilotNameDialog[open]').count()) await page.locator('#pilotNameSkip').click();
+  const release = process.env.DUDU_TEST_RELEASE || 'v14';
+  if (release === 'v14') {
+    await page.locator('#clubHome [data-route=solo]').click();
+    assert.equal(await page.locator('#modeBtn').getAttribute('data-mode'), 'manual');
+    await page.locator('#modeBtn').click();
+    await page.locator('#modeBtn').click();
+  } else if (await page.locator('#clubHome[open]').count()) await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.querySelector('#alt').textContent !== '—', undefined, { timeout: 20000 });
   assert.equal(await page.locator('canvas').count(), 1);
   assert.equal(await page.locator('#error').isVisible(), false);
   assert.equal(await page.locator('#status').textContent(), '自动航展');
   await page.keyboard.press('f');
-  assert.equal(await page.locator('#dashboard').isVisible(), true);
+  assert.equal(await page.locator('body.cockpit #fp').getAttribute('aria-pressed'), 'true');
   await page.keyboard.press('f');
   for (let i = 0; i < 6; i++) {
     const button = page.locator('.act').nth(i);
@@ -29,8 +39,11 @@ try {
     assert.equal(await button.getAttribute('aria-pressed'), 'true');
   }
   await page.locator('#regionShortcut').click();
-  assert.equal(await page.locator('#regionChoices button').count(), 4);
+  assert.equal(await page.locator('#regionChoices option').count(), release === 'v14' ? 5 : 4);
   await page.locator('.chartPin').nth(2).click();
+  assert.equal(await page.locator('#regionChoices').inputValue(), '2');
+  assert.equal(await page.locator('#navDialog').isVisible(), true);
+  await page.locator('#setRoute').click();
   await page.waitForFunction(() => document.querySelector('#routeText').textContent.includes('霜杉峡湾'));
   await page.keyboard.press('e');
   await page.waitForFunction(() => ['离机中', '降落伞滑翔'].includes(document.querySelector('#status').textContent));

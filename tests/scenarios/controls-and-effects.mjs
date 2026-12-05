@@ -113,7 +113,17 @@ export async function controlsAndEffects({ step, ev, tap, key, snap, check, send
     await snap(rot ? 'rotated.jpg' : width > height ? 'landscape.jpg' : 'portrait.jpg');
     check(
       await ev(
-        "(()=>{const box=s=>document.querySelector(s).getBoundingClientRect(),over=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;return !over(box('#dashboard'),box('#joystick'))&&!over(box('#dashboard'),box('.commands'))&&!over(box('#joystick'),box('.commands'))})()",
+        `(() => {
+          const stick = document.querySelector('#joystick');
+          const box = stick.getBoundingClientRect();
+          const center = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          const controls = [...document.querySelectorAll('.commands button')].filter(button => button.offsetWidth);
+          return document.body.classList.contains('cockpit') && stick.contains(center) && controls.length > 0 &&
+            controls.every(button => {
+              const r = button.getBoundingClientRect();
+              return r.left >= box.right || r.right <= box.left || r.top >= box.bottom || r.bottom <= box.top;
+            });
+        })()`,
       ),
       'cockpit touch regions clear',
     );
@@ -203,7 +213,8 @@ export async function controlsAndEffects({ step, ev, tap, key, snap, check, send
   await tap('Digit2');
   check((await step(1)).mode === '特技执行中', 'stunts available');
   await ev("toolsMenu.open=true;document.getElementById('help').click()");
-  check(await ev("guide.open&&guide.textContent.includes('前推低头')"), 'menu opens updated help');
+  check(await ev("guide.open && [...guide.querySelectorAll('dt')].some(term => term.textContent === '低头 / 抬头')"),
+    'menu opens flight controls help');
   await ev('guide.close();toolsMenu.open=true;model.click()');
   await step(2);
   check((await step(1)).model, 'model viewer accessible');

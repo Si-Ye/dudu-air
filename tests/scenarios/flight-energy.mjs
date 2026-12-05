@@ -29,7 +29,7 @@ export async function flightEnergy({ step, ev, tap, key, snap, check }) {
     low = loop[0];
   check(top[0] - low[0] > 13 && top[1] < low[1] - 25, 'loop low ' + low[1] + ' top ' + top[1]);
   await ev(
-    'r().position.set(0,160,0);r().rotation.set(0,0,0);toolsMenu.open=true;regionShortcut.click();regionChoices.children[1].click()',
+    'r().position.set(0,160,0);r().rotation.set(0,0,0);toolsMenu.open=true;regionShortcut.click();document.querySelectorAll(".chartPin")[1].click();setRoute.click()',
   );
   await step(4);
   const getBearing = () =>
@@ -103,9 +103,9 @@ export async function flightEnergy({ step, ev, tap, key, snap, check }) {
   );
   check(
     await ev(
-      "scenes[0].getObjectsByProperty('name','港口风旗').length===4&&scenes[0].getObjectsByProperty('name','迎风船帆').length===3",
+      "scenes[0].getObjectsByProperty('name','港口风旗').length===4&&scenes[0].getObjectsByProperty('name','迎风船帆').length===4",
     ),
-    'four wind flags, three flexible sails',
+    'four wind flags and four flexible sails, including the observatory fleet',
   );
   await tap('KeyR');
   await step(2);

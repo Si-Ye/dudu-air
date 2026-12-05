@@ -1,12 +1,19 @@
+import { ariaKeyLabel, keyLabel, motionLabel, stuntLabel } from './input-bindings.js';
 import { $ } from '../core/renderer.js';
 import { stickPad } from './joystick.js';
 import { flightState, rescueState, viewState } from '../state/session.js';
-import { airborne, keys, names, velocity } from '../simulation/flight-context.js';
+import {
+  airborne, flightModeNames, forward, keys, localRight, names, nextFlightMode,
+  selectedFlightMode, velocity, worldUp,
+} from '../simulation/flight-context.js';
+import { clubActive } from '../club/client/mode.js';
 import { pilot } from '../models/mascot.js';
 import { impact } from '../state/impact.js';
 import { challenge } from '../state/challenge.js';
 import { V, clamp } from '../core/math.js';
 import { rig } from '../models/aircraft.js';
+import { drawCockpitInstruments } from '../models/cockpit-instruments.js';
+import { groundAt } from '../world/collision.js';
 import * as T from 'three';
 
 const acts = [...document.querySelectorAll('.act')],
@@ -14,6 +21,7 @@ const acts = [...document.querySelectorAll('.act')],
   camLabels = ['伴飞视角', '角色特写', '航展全景', '机尾追踪', '第一人称'];
 
 function refresh() {
+  document.body.classList.toggle('crashed', flightState.mode === 'crashed');
   stickPad.setAttribute(
     'aria-disabled',
     String(!flightState.playing || flightState.mode === 'crashed'),
@@ -28,7 +36,7 @@ function refresh() {
   $('fp').setAttribute('aria-pressed', String(fp));
   $('fp').disabled = !fly;
   $('fp').setAttribute('aria-label', fp ? '切换到外景' : '进入驾驶舱');
-  $('fp').title = fp ? '切换到外景（F）' : '进入驾驶舱（F）';
+  $('fp').title = `${fp ? '切换到外景' : '进入驾驶舱'}（${keyLabel('KeyF')}）`;
   pilot.visible = !fp;
   document.body.classList.toggle('activeFlight', flightState.mode !== 'auto');
   document.body.classList.toggle('paused', !flightState.playing);
@@ -36,6 +44,7 @@ function refresh() {
     ? '已暂停'
     : {
         auto: '自动航展',
+        autopilot: '自动驾驶',
         manual: '手动驾驶',
         stunt: '特技执行中',
         jump: '离机中',
@@ -43,41 +52,59 @@ function refresh() {
         crashed: '飞机失事',
         landed: rescueState.landWater ? '水面划行' : '陆地行走',
       }[flightState.mode];
-  $('phase').textContent =
+  if (!clubActive()) $('phase').textContent =
     flightState.mode === 'auto' || flightState.mode === 'stunt'
       ? names[flightState.act]
       : {
           manual: challenge.status === 'active' ? '穿环挑战' : '自由飞行',
+          autopilot: '巡航',
           jump: '肥嘟嘟已离机',
           chute: '自动开伞',
           crashed: impact.last,
           landed: rescueState.landWater ? '浮圈划行' : '岛上步行',
         }[flightState.mode];
   $('hint').textContent = !flightState.playing
-    ? '按空格继续'
+    ? `按${keyLabel('Space')}继续`
     : {
-        auto: '摇杆 / WASD 接管 · 1–6 特技',
+        auto: `摇杆 / ${motionLabel()} 接管 · ${stuntLabel()} 特技`,
+        autopilot: `自动避障 · 摇杆 / ${motionLabel()} 接管`,
         manual: '前推低头 · 后拉抬头 · 左右滚转',
-        stunt: '按 WASD 接管',
+        stunt: `按 ${motionLabel()} 接管`,
         jump: '正在展开降落伞',
-        chute: '摇杆 / WASD 飘移 · C 追看弃机',
-        crashed: '按 R 重新起飞',
-        landed: '摇杆 / WASD 移动 · R 起飞',
+        chute: `摇杆 / ${motionLabel()} 飘移 · ${keyLabel('KeyC')} 追看弃机`,
+        crashed: `按 ${keyLabel('KeyR')} 重新起飞`,
+        landed: `摇杆 / ${motionLabel()} 移动 · ${keyLabel('KeyR')} 起飞`,
       }[flightState.mode];
-  $('modeBtn').title = flightState.mode === 'auto' ? '手动驾驶' : '自动航展';
-  $('modeBtn').setAttribute('aria-label', $('modeBtn').title);
-  $('modeBtn').disabled = !fly || !flightState.playing;
+  const mode = selectedFlightMode();
+  const modeAction = `当前${flightModeNames[mode]}，切换到${flightModeNames[nextFlightMode()]}`;
+  const modeButton = $('modeBtn');
+  modeButton.dataset.mode = mode;
+  modeButton.title = `${modeAction}（${keyLabel('KeyG')}）`;
+  modeButton.setAttribute('aria-keyshortcuts', ariaKeyLabel('KeyG'));
+  modeButton.setAttribute('aria-label', modeAction);
+  modeButton.disabled = !fly || !flightState.playing;
   document.body.classList.toggle('offPlane', !fly);
   $('bail').hidden = !fly;
   $('bail').disabled = !fly || !flightState.playing;
   $('restartFlight').title = fly ? '回港重新起飞' : '就地重新起飞';
   $('restartFlight').setAttribute('aria-label', $('restartFlight').title);
-  $('rescueKey').textContent = fly ? 'E' : 'R';
-  $('rescueHint').textContent = fly ? '跳伞' : '重飞';
+  $('rescueKey').textContent = keyLabel(fly ? 'KeyE' : 'KeyR');
+  $('rescueHint').textContent = fly ? '跳伞'
+    : flightState.mode === 'crashed' && challenge.status !== 'idle' ? '重试挑战' : '重飞';
+  $('padRescueHint').textContent = $('rescueHint').textContent;
+  $('padMoveHint').textContent = fly ? '驾驶' : landed ? (rescueState.landWater ? '划行' : '步行') : '控伞';
+  $('touchMoveHint').textContent = `拖动摇杆${$('padMoveHint').textContent}`;
+  $('padPauseHint').textContent = flightState.playing ? '暂停' : '继续';
   $('pitchHint').textContent = fly ? '俯仰' : '前后';
   $('rollHint').textContent = fly ? '滚转' : '左右';
   $('boost').disabled = !fly || !flightState.playing;
-  $('stuntToggle').disabled = !fly || !flightState.playing;
+  const stuntsDisabled = !fly || !flightState.playing || (!clubActive() && flightState.mode === 'autopilot');
+  $('stuntToggle').disabled = stuntsDisabled;
+  $('stuntToggle').title = '特技轮盘 · ' + stuntLabel();
+  $('gunFire').disabled = !fly || !flightState.playing;
+  $('missileFire').disabled = !fly || !flightState.playing;
+  $('missileFire').title = `发射导弹（${keyLabel('KeyK')}）`;
+  $('missileFire').setAttribute('aria-label', $('missileFire').title);
   const tracking = !fly && flightState.mode !== 'crashed' && viewState.camMode === 3;
   $('alt').previousElementSibling.textContent = tracking ? '弃机高度' : '高度';
   $('spd').previousElementSibling.textContent = tracking ? '弃机速度' : '速度';
@@ -86,10 +113,10 @@ function refresh() {
     ? camLabels[viewState.camMode]
     : ['跟随视角', '角色特写', '降落全景', '追看弃机'][viewState.camMode];
   $('cam').setAttribute('aria-label', '切换镜头：' + $('camLabel').textContent);
-  $('cam').title = '切换镜头：' + $('camLabel').textContent + '（C）';
+  $('cam').title = `切换镜头：${$('camLabel').textContent}（${keyLabel('KeyC')}）`;
   $('play').setAttribute('aria-label', flightState.playing ? '暂停' : '继续');
   acts.forEach((b, i) => {
-    b.disabled = !flightState.playing || !fly;
+    b.disabled = stuntsDisabled;
     b.setAttribute(
       'aria-pressed',
       String(
@@ -104,28 +131,32 @@ function refresh() {
   }
 }
 
+const front = V(), right = V(), up = V();
+let nextGaugeUpdate = 0;
+
 function gauges() {
-  const front = V(1, 0, 0).applyQuaternion(rig.quaternion),
-    right = V(0, 0, 1).applyQuaternion(rig.quaternion),
-    up = V(0, 1, 0).applyQuaternion(rig.quaternion);
-  const roll = T.MathUtils.radToDeg(Math.atan2(-right.y, up.y)),
-    pitchDeg = T.MathUtils.radToDeg(Math.asin(clamp(front.y, -1, 1)));
-  const course = (Math.round(T.MathUtils.radToDeg(Math.atan2(front.x, -front.z))) + 360) % 360;
-  const alt = Math.round(rig.position.y * 8),
-    speed = Math.round(flightState.actualSpeed * 28.8),
-    vs = Math.round(velocity.y * 8);
-  $('speedDial').style.setProperty('--needle', -130 + clamp(speed / 720, 0, 1) * 260 + 'deg');
-  $('altDial').style.setProperty(
-    '--needle',
-    -130 + (260 * (((alt % 2000) + 2000) % 2000)) / 2000 + 'deg',
+  const now = performance.now();
+  if (now < nextGaugeUpdate) return;
+  nextGaugeUpdate = now + 1000 / 12;
+  front.copy(forward).applyQuaternion(rig.quaternion);
+  right.copy(localRight).applyQuaternion(rig.quaternion);
+  up.copy(worldUp).applyQuaternion(rig.quaternion);
+  const degrees = T.MathUtils.radToDeg;
+  const bank = Math.round(degrees(Math.atan2(-right.y, up.y)));
+  const pitch = Math.round(degrees(Math.asin(clamp(front.y, -1, 1))));
+  const bearing = Math.hypot(front.x, front.z) > 0.03
+    ? Math.atan2(front.x, -front.z) : Math.PI / 2 + flightState.heading;
+  const heading = (Math.round(degrees(bearing)) + 360) % 360;
+  const { x, y, z } = rig.position;
+  drawCockpitInstruments(
+    Math.round(flightState.actualSpeed * 28.8),
+    Math.round(Math.max(0, y) * 8),
+    Math.round(Math.max(0, y - groundAt(x, z)) * 8),
+    Math.round(velocity.y * 8),
+    heading,
+    bank,
+    pitch,
   );
-  $('airRead').textContent = speed;
-  $('heightRead').textContent = alt;
-  $('hdgRead').textContent = String(course).padStart(3, '0') + '°';
-  $('climbRead').textContent = (vs < 0 ? '↓ ' : '↑ ') + Math.abs(vs) + ' M/S';
-  $('pitchRead').textContent = Math.round(pitchDeg) + '°';
-  $('dashboard').style.setProperty('--bank', -roll + 'deg');
-  $('dashboard').style.setProperty('--pitch', 0.53 * pitchDeg + 'px');
 }
 
 export { acts, gauges, guide, refresh };

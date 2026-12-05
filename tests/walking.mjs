@@ -23,7 +23,7 @@ for (const target of [[0.37, -2.5, -0.15], [0.37, 0.024, -0.025], [1.2, -0.7, 2]
   assert.ok(bend.z > 0.03 && bend.length() > 0.1, 'knee points forward even when the goal is too far or too close');
 }
 
-const paw = model.getObjectByName('右掌蒙皮'), vertex = new T.Vector3(), sole = new T.Quaternion();
+const paw = leg.legSkin, vertex = new T.Vector3(), sole = new T.Quaternion();
 model.position.y = 0.97;
 for (const [pitch, toe] of [[-0.23, 0], [0, 0], [0.42, -0.17]]) {
   ankleFromFoot({ center: new T.Vector3(0.37, 0, 0), surface: new T.Quaternion(), pitch }, ankle, sole);
@@ -151,13 +151,14 @@ try {
         import('/src/simulation/rescue.js'), import('/src/simulation/flight-context.js'), import('/src/world/collision.js'),
         import('/src/state/session.js'), import('/src/simulation/flight.js'),
       ]);
+      document.querySelector('#clubHome[open] [data-route="solo"]')?.click();
       takeControl();
       rig.position.set(0, 126, 0);
       rig.rotation.set(0, 0, 0);
       step();
       eject();
       const pier = scenes[0].getObjectByName('木栈码头');
-      const start = pier.localToWorld(rescue.position.clone().set(0, 0, 3));
+      const start = pier.localToWorld(rescue.position.clone().set(-3.3, 0, 13.1));
       const floor = groundAt(start.x, start.z);
       rescue.position.set(start.x, floor + 0.91, start.z);
       freeVel.set(0, -1, 0);
@@ -172,7 +173,7 @@ try {
         ]));
       };
       for (let frame = 0; frame < 3.5 * hz; frame++) {
-        if (frame === 0.5 * hz) keys.add('KeyS');
+        if (frame === 0.5 * hz) keys.add('KeyD');
         if (frame === 2.5 * hz) keys.clear();
         step(1000 / hz);
       }
@@ -197,7 +198,10 @@ try {
       const liveSoles = legs.map(({ foot }) => foot.getWorldPosition(point).toArray());
       document.getElementById('model').click();
       const studio = scenes[1];
-      const stageLeg = studio.getObjectByName('完整站姿').getObjectByName('连续后腿');
+      const staticModel = studio.getObjectByName('完整站姿');
+      const groundedPreview = Math.abs(staticModel.position.y +
+        staticModel.getObjectByName('肥嘟嘟站姿网格').geometry.boundingBox.min.y) < 0.001;
+      const stageLeg = studio.getObjectByName('伞降装备展示').getObjectByName('连续后腿');
       const independentGallery = stageLeg.skeleton.bones.every(b => !legs.some(l => l.legSkin.skeleton.bones.includes(b)));
       document.getElementById('backModel').click();
       const sameSoles = legs.every(({ foot }, i) => foot.getWorldPosition(point).toArray().every((v, n) => Math.abs(v - liveSoles[i][n]) < 1e-10));
@@ -215,7 +219,7 @@ try {
       relaunch({ fromStart: true });
       const startRelaunch = flightState.mode === 'manual' && rig.position.equals(rig.position.clone().set(0, 33, 0)) && viewState.camMode === 3;
       return { hz, frames: frames.length, maxFootLift, worstDrift, persistent, footUnder,
-        stoppedPosition, independentGallery, sameSoles, seated, water, defaultAirborneNoop, startRelaunch };
+        stoppedPosition, groundedPreview, independentGallery, sameSoles, seated, water, defaultAirborneNoop, startRelaunch };
     }, { hz, heel }));
   }
   for (const result of display) {
@@ -224,7 +228,7 @@ try {
     assert.ok(result.persistent > result.hz && result.worstDrift < 0.009 && result.footUnder === 0,
       'world contact remains locked across interpolated display frames ' + info);
     assert.deepEqual(result.stoppedPosition, display[0].stoppedPosition);
-    for (const field of ['independentGallery', 'sameSoles', 'seated', 'water', 'defaultAirborneNoop', 'startRelaunch'])
+    for (const field of ['groundedPreview', 'independentGallery', 'sameSoles', 'seated', 'water', 'defaultAirborneNoop', 'startRelaunch'])
       assert.ok(result[field], field + ' failed ' + info);
   }
   console.log('PASS skinned legs, fixed link lengths, heel and toe contacts, slopes, ledge, start and stop, turns, gallery and relaunch');

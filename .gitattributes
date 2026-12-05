@@ -1,3 +1,6 @@
 * text=auto eol=lf
 dist/*.html -text
 *.webp binary
+*.png binary
+*.ogg binary
+*.bin binary

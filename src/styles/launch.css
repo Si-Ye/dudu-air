@@ -1,0 +1,52 @@
+@import '../club/home-screen.css';
+
+:root {font-size:calc(100% * var(--ui-text-scale,1));}
+:root[data-typeface=serif] {--chosen-face:"Songti SC","Noto Serif CJK SC",SimSun,Georgia,serif;}
+:root[data-typeface=mono] {--chosen-face:"Cascadia Mono",Consolas,"Noto Sans Mono CJK SC","Microsoft YaHei",monospace;}
+/* The wordmark and pictograms are artwork. All reading and control surfaces share the selected face. */
+:root:is([data-typeface=serif],[data-typeface=mono]) body :not(svg,svg *,i,.glyph,canvas,#departuresTitle,#departuresTitle *,#clubEntry b,#clubEntry b *) {
+  font-family:var(--chosen-face)!important;
+}
+:root[data-custom-spacing] body :not(svg,svg *,i,.glyph,canvas,#departuresTitle,#departuresTitle *,#clubEntry b,#clubEntry b *) {letter-spacing:var(--ui-tracking)!important;}
+
+html[data-home-boot] { background:#17344d; }
+html[data-home-boot] main { visibility:hidden; }
+html[data-home-boot] body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  z-index:1;
+  background:#17344d var(--home-poster) center/cover no-repeat;
+}
+body {
+  --sunset-preview:url('../../assets/menu/sunset.webp');
+  --hangar-preview:url('../../assets/menu/hangar.webp');
+  --home-poster:var(--sunset-preview);
+}
+body:has(#clubHome[data-scene=hangar]) { --home-poster:var(--hangar-preview); }
+@media (max-aspect-ratio:4/5) {
+  body { --home-poster:url('../../assets/menu/sunset-portrait.webp'); }
+  body:has(#clubHome[data-scene=hangar]) { --home-poster:url('../../assets/menu/hangar-portrait.webp'); }
+}
+html[data-home-boot] #clubHome { z-index:2; }
+#launchScreen {
+  position:fixed;
+  z-index:10000;
+  inset:0;
+  box-sizing:border-box;
+  display:grid;
+  align-content:end;
+  justify-items:start;
+  padding:max(7vh,20px,env(safe-area-inset-bottom)) max(6vw,20px,env(safe-area-inset-left));
+  gap:12px;
+  overflow:auto;
+  color:#fff5dc;
+  background:linear-gradient(0deg,#0d2035ed,transparent 72%),#142c3c var(--home-poster) center/cover no-repeat;
+  font:1rem/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;
+}
+#launchScreen strong { font:italic 900 calc(clamp(42px,7vw,90px) * var(--ui-text-scale,1))/.98 "Arial Black",system-ui,sans-serif; letter-spacing:-.065em; }
+#launchScreen p { position:static; max-width:34em; margin:0; padding:0; background:transparent; color:inherit; }
+#launchScreen button { min-height:44px; padding:8px 18px; border:0; border-radius:4px; background:#ffd086; color:#282016; font:inherit; font-weight:650; cursor:pointer; }
+#launchScreen button:focus-visible { outline:2px solid white; outline-offset:3px; }
+#launchScreen[hidden], #launchScreen [hidden] { display:none; }
+body:has(#launchScreen #error:not([hidden])) main { visibility:hidden; }

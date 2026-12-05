@@ -10,20 +10,13 @@ import {
   red,
 } from '../core/geometry.js';
 import { scene } from '../core/renderer.js';
-import {
-  halfSpan,
-  hindLegs,
-  mascotSkin,
-  pilot,
-  shapeField,
-  skinGeo,
-  yCenter,
-  yellow,
-} from './mascot.js';
+import { hindLegs, pilot, yellow } from './mascot.js';
+import { mascotRadius as skinRadius } from './mascot-assets.js';
 import { TAU, V, clamp, smooth } from '../core/math.js';
 import * as T from 'three';
 import { block } from '../core/mesh-batching.js';
 import { makeStandingLeg, poseLeg, skinGeometry } from './standing-legs.js';
+import { setParachuteHeadwear } from './wardrobe-wearables.js';
 
 const rescue = group(scene),
   canopy = group(rescue);
@@ -44,26 +37,6 @@ const pelvis = new T.Bone();
 pelvis.name = '步行骨盆';
 standing.add(pelvis);
 
-const standGeo = skinGeo.clone(),
-  sp = standGeo.attributes.position;
-
-// Draw in the lower flank for a standing silhouette. Preserve the head, back
-// and shoulder surface shared by the harness and the flight character.
-for (let i = 0; i < sp.count; i++) {
-  const x = sp.getX(i) * halfSpan,
-    y = sp.getY(i) * halfSpan + yCenter,
-    z = sp.getZ(i) * halfSpan;
-  const amount = smooth((0.64 - y) / 0.72) * smooth((z + 0.82) / 0.34);
-  sp.setXYZ(
-    i,
-    (x * (1 - 0.14 * amount)) / halfSpan,
-    (y - yCenter + 0.075 * amount) / halfSpan,
-    (z * (1 - 0.12 * amount)) / halfSpan,
-  );
-}
-
-standGeo.computeBoundingSphere();
-
 const packCloth = mat(0xc77c46, {
     roughness: 1,
   }),
@@ -83,9 +56,9 @@ kit.visible = false;
 function backAt(x, y) {
   let low = -1.05,
     hi = 0;
-  for (let j = 0; j < 17; j++) {
+  for (let j = 0; j < 14; j++) {
     const mid = (low + hi) / 2;
-    if (shapeField(x, y, mid) > 0) low = mid;
+    if (Math.hypot(x, mid) > skinRadius(Math.atan2(x, mid), y)) low = mid;
     else hi = mid;
   }
   return low;
@@ -122,17 +95,6 @@ for (const y of [0.81, 0.94]) {
     path.push([x, y, backAt(x, y) - 0.23 + 0.06 * (x / 0.24) ** 2]);
   }
   pipe(kit, path, 0.016, packEdge);
-}
-
-function skinRadius(theta, y) {
-  let lo = 0,
-    hi = 1.6;
-  for (let j = 0; j < 18; j++) {
-    const m = (lo + hi) / 2;
-    if (shapeField(m * Math.sin(theta), y, m * Math.cos(theta)) < 0) lo = m;
-    else hi = m;
-  }
-  return hi;
 }
 
 for (const side of [-1, 1]) {
@@ -182,10 +144,10 @@ const upperLength = 0.46,
   ringTube = 0.16;
 
 const armProfile = [
-  [0.105, 0, 0], [0.065, 0.114, 0.109], [-0.015, 0.136, 0.127],
-  [-0.11, 0.137, 0.124], [-0.24, 0.121, 0.103], [-0.34, 0.105, 0.094],
-  [-0.415, 0.099, 0.085], [-0.46, 0.097, 0.083], [-0.51, 0.103, 0.087],
-  [-0.575, 0.100, 0.087], [-0.69, 0.087, 0.075], [-0.80, 0.071, 0.063],
+  [0.122, 0, 0], [0.09, 0.104, 0.095], [0.041, 0.139, 0.124], [-0.035, 0.153, 0.135],
+  [-0.14, 0.151, 0.130], [-0.24, 0.135, 0.114], [-0.34, 0.119, 0.103],
+  [-0.415, 0.108, 0.094], [-0.46, 0.106, 0.092], [-0.51, 0.108, 0.092],
+  [-0.575, 0.104, 0.089], [-0.69, 0.089, 0.077], [-0.80, 0.071, 0.063],
   [-0.875, 0.076, 0.062], [-0.918, 0.085, 0.062], [-0.961, 0.099, 0.064],
   [-1.015, 0.100, 0.058], [-1.055, 0.071, 0.043], [-1.086, 0, 0],
 ];
@@ -210,6 +172,7 @@ function makeArm(side) {
   const skeleton = new T.Skeleton([upper, lower, paw], [0, upperLength, upperLength + forearmLength]
     .map(offset => new T.Matrix4().makeTranslation(-x, offset - shoulderY, -shoulderZ)));
   const armSkin = new T.SkinnedMesh(geo, yellow);
+  armSkin.userData.clothing = 'arm';
   armSkin.name = `${label}前肢蒙皮`;
   armSkin.frustumCulled = false;
   armSkin.bind(skeleton, new T.Matrix4());
@@ -310,8 +273,8 @@ function poseSwimArms(phase, effort, ringHeight, lean) {
 function standMode(value) {
   standing.visible = value;
   hindLegs.visible = !value;
-  mascotSkin.geometry = value ? standGeo : skinGeo;
   pelvis.rotation.set(0, 0, 0);
+  if (!value) setParachuteHeadwear(pilot, false);
 }
 
 function hangingPose(time, opened) {
@@ -379,6 +342,7 @@ cords.frustumCulled = false;
 rescue.add(cords);
 
 function openChute(value) {
+  setParachuteHeadwear(pilot, kit.visible);
   const t = clamp(value, 0, 1),
     w = 0.06 + 0.94 * t;
   canopy.visible = cords.visible = t > 0;
