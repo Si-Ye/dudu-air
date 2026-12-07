@@ -44,6 +44,14 @@ function verticalInput() {
   return clamp(Number(keys.has('KeyW')) - Number(keys.has('KeyS')) + stickY + padInput.y, -1, 1);
 }
 
+export function pilotFlightInput() {
+  return {
+    roll: horizontalInput(), pitch: -verticalInput(), yaw: 0,
+    boost: padInput.boost || keys.has('ShiftLeft') || keys.has('ShiftRight'),
+    brake: padInput.brake || keys.has('KeyB'),
+  };
+}
+
 function bindJoystick(enabled, onDeflect) {
   stickPad.addEventListener('pointerdown', (e) => {
     if (stickId !== null || !enabled()) return;

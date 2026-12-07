@@ -11,12 +11,16 @@ export const WEAPON_STATIONS = Object.freeze([-1, 1].map(side => Object.freeze({
   missileMount: Object.freeze([-1.51, -.53, side * 3.25]),
 })));
 
-// Times are milliseconds. Each rack refills independently of the trigger cooldown.
+// Times are milliseconds. Free flight reloads each rack independently.
 export const SOLO_WEAPONS = Object.freeze({
   gunInterval: 105, missileCooldown: 660, rackRefill: 1200, lockTime: 600,
 });
 export const CLUB_WEAPONS = Object.freeze({
   gunInterval: 120, missileCooldown: 4200, rackRefill: 8400, lockTime: 950,
+});
+export const TEAM_WEAPON_CAPACITY = Object.freeze({ missile: WEAPON_STATIONS.length, flare: 3 });
+export const TEAM_WEAPONS = Object.freeze({
+  ...CLUB_WEAPONS, missileCooldown: 0, rackRefill: 3000, capacity: TEAM_WEAPON_CAPACITY,
 });
 
 export function weaponOrigin(plane, station, kind) {

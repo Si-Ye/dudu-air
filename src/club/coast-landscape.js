@@ -3,6 +3,7 @@ import { SimplexNoise } from 'three/addons/math/SimplexNoise.js';
 import { batchProps, box, enamel, place, randomStream } from './scenic-kit.js';
 
 import { plantGroves } from './coastal-trees.js';
+import { v15Build } from './local-build.js';
 
 const tau=Math.PI*2;
 const rng=randomStream(54791);
@@ -118,40 +119,65 @@ export function buildShore(stage) {
 
 // Procedural 3-D density and sunlight inside the cloud, sampled along the viewing ray.
 const cloudBox = new T.BoxGeometry(2,2,2);
-function cloudMaterial(seed) {
-  const random=randomStream(seed), field=new SimplexNoise({random}), size=80;
+const fullCloudSize = 80;
+function* cloudVolume(seed, size) {
+  const random=randomStream(seed), field=new SimplexNoise({random});
   const density=new Uint8Array(size**3*4);
   const lobes=[[-.40,-.012,.02,.41,.38,.48],[-.02,.055,.02,.47,.57,.50],[.45,-.12,.03,.41,.34,.41]];
   for(let i=0;i<13;i++)lobes.push([(random()-.5)*1.30,(random()-.42)*.55,(random()-.5)*.64,.18+random()*.21,.18+random()*.26,.18+random()*.24]);
   const at=(x,y,z)=>4*(x+size*(y+size*z));
-  for(let z=0;z<size;z++)for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const px=(x+.5)*2/size-1,py=(y+.5)*2/size-1,pz=(z+.5)*2/size-1;
-    let d=-2;
-    for(const [cx,cy,cz,rx,ry,rz] of lobes){
-      const dx=(px-cx)/rx,dy=(py-cy)/ry,dz=(pz-cz)/rz;
-      d=Math.max(d,1-dx*dx-dy*dy-dz*dz);
+  for(let z=0;z<size;z++){
+    const pz=(z+.5)*2/size-1;
+    const slice = lobes.map(([cx,cy,cz,rx,ry,rz])=>[cx,cy,1/rx,1/ry,1-((pz-cz)/rz)**2]);
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const px=(x+.5)*2/size-1,py=(y+.5)*2/size-1;
+      let d=-2;
+      for(let l=0;l<slice.length;l++){
+        const s=slice[l],dx=(px-s[0])*s[2],dy=(py-s[1])*s[3];
+        d=Math.max(d,s[4]-dx*dx-dy*dy);
+      }
+      if(d<-.50)continue;
+      const a=field.noise3d(px*3.7,py*4.3,pz*3.5), b=field.noise3d(px*9.1,py*8.7,pz*9.2);
+      const signed=d+.37*a+.21*b+.092*field.noise3d(px*19,py*21,pz*18);
+      const f=T.MathUtils.smoothstep(signed,-.075,.32);
+      density[at(x,y,z)]=Math.round(255*f);
     }
-    if(d<-.50)continue;
-    const a=field.noise3d(px*3.7,py*4.3,pz*3.5), b=field.noise3d(px*9.1,py*8.7,pz*9.2);
-    const signed=d+.37*a+.21*b+.092*field.noise3d(px*19,py*21,pz*18);
-    const f=T.MathUtils.smoothstep(signed,-.075,.32);
-    density[at(x,y,z)]=Math.round(255*f);
+    yield;
   }
   // Bake optical depth toward the sunset. Both channels remain in model space as the cloud drifts.
-  for(let z=0;z<size;z++)for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const slot=at(x,y,z);
-    if(!density[slot]){density[slot+1]=255;continue;}
-    let depth=0,near=0;
-    for(let k=1;k<=22;k++){
-      const i=x-Math.round(k*1.18),j=y+Math.round(k*.70),h=z-Math.round(k*.66);
-      if(i<0 || j>=size || h<0)break;
-      const sample=density[at(i,j,h)]/255;depth+=sample;if(k<=5)near+=sample;
+  const scale = size / fullCloudSize;
+  const rays = Array.from({length:Math.round(22*scale)},(_,i)=>[
+    -Math.round((i+1)*1.18),Math.round((i+1)*.70),-Math.round((i+1)*.66),
+  ]);
+  for(let z=0;z<size;z++){
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const slot=at(x,y,z);
+      if(!density[slot]){density[slot+1]=255;continue;}
+      let depth=0,near=0;
+      for(let k=0;k<rays.length;k++){
+        const ray=rays[k],i=x+ray[0],j=y+ray[1],h=z+ray[2];
+        if(i<0 || j>=size || h<0)break;
+        const sample=density[at(i,j,h)]/255;depth+=sample;if(k<Math.round(5*scale))near+=sample;
+      }
+      density[slot+1]=Math.round(255*Math.exp(-depth*.115/scale));
+      density[slot+2]=Math.round(255*Math.exp(-near*.38/scale));
     }
-    density[slot+1]=Math.round(255*Math.exp(-depth*.115));
-    density[slot+2]=Math.round(255*Math.exp(-near*.38));
+    yield;
   }
+  return density;
+}
+
+function cloudTexture(density, size) {
   const volume=new T.Data3DTexture(density,size,size,size);
   volume.format=T.RGBAFormat;volume.unpackAlignment=1;volume.minFilter=volume.magFilter=T.LinearFilter;volume.needsUpdate=true;
+  return volume;
+}
+
+function cloudMaterial(seed, size) {
+  const bake = cloudVolume(seed, size);
+  let result;
+  do { result = bake.next(); } while (!result.done);
+  const volume = cloudTexture(result.value, size);
   return new T.ShaderMaterial({side:T.BackSide,transparent:true,depthWrite:false,uniforms:{volume:{value:volume}},
     vertexShader:`varying vec3 local,eye;
     void main(){local=position;eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
@@ -179,8 +205,33 @@ function cloudMaterial(seed) {
     }`});
 }
 export function cloudBanks(stage) {
-  const materials=[292,713,557].map(cloudMaterial),moving=[];
+  const seeds = [292,713,557];
+  const progressive = v15Build;
+  const materials=seeds.map(seed=>cloudMaterial(seed,progressive?32:fullCloudSize)),moving=[];
   const groups=[[-52,4.4,-155,13,.95,6],[-41,6.6,-156,10,1.2,5],[-26,7.8,-170,11,1.4,6],[-32,8,-157,9,2,7],[-19,10,-151,13,4,8],[-9,11,-128,10,5,8],[1,12,-118,11,6,10],[16,16,-120,16,9,12],[33,23,-130,19,14,15],[49,32,-118,23,20,17],[71,34,-123,26,25,18],[-7.4,-2.22,2,3.3,2.2,2.1],[-4.75,-2.93,1.4,2.9,2.1,2.1],[2.9,-3.42,-.5,3.1,2.12,2.9]];
   groups.forEach(([x,y,z,a,b,c],i)=>{const m=place(stage,cloudBox,materials[i%3],x,y,z,a,b,c);moving.push([m,x]);});
-  return time=>{for(const [m,x] of moving)m.position.x=x+.65*Math.sin(time*.082+x);};
+  let pending = false, index = 0, frames = 0, bake;
+  return time=>{
+    for(const [m,x] of moving)m.position.x=x+.65*Math.sin(time*.082+x);
+    if (!progressive || pending || index === seeds.length || ++frames < 4) return;
+    pending = true;
+    const refine = () => {
+      pending = false;
+      if (document.hidden || !document.getElementById('clubHome')?.open ||
+          document.getElementById('clubHome').dataset.scene !== 'sunset') return;
+      bake ??= cloudVolume(seeds[index], fullCloudSize);
+      const limit = performance.now() + 7;
+      do {
+        const result = bake.next();
+        if (!result.done) continue;
+        const slot = materials[index++].uniforms.volume;
+        slot.value.dispose();
+        slot.value = cloudTexture(result.value, fullCloudSize);
+        bake = null;
+        break;
+      } while (performance.now() < limit);
+    };
+    if (window.requestIdleCallback) requestIdleCallback(refine, { timeout: 170 });
+    else setTimeout(refine);
+  };
 }

@@ -1,4 +1,6 @@
 @import '../club/home-screen.css';
+@import './themes.css';
+@import '../ui/guide.css';
 
 :root {font-size:calc(100% * var(--ui-text-scale,1));}
 :root[data-typeface=serif] {--chosen-face:"Songti SC","Noto Serif CJK SC",SimSun,Georgia,serif;}
@@ -11,6 +13,16 @@
 
 html[data-home-boot] { background:#17344d; }
 html[data-home-boot] main { visibility:hidden; }
+html[data-home-boot] #tutorialDialog:modal { visibility:visible; }
+html[data-home-stage] main { position:fixed; inset:0; display:block; }
+html[data-home-stage] .stage { position:absolute; inset:0; }
+html[data-home-stage] #view { display:block; }
+html {
+  --stage-safe-left:env(safe-area-inset-left, 0px);
+  --stage-safe-right:env(safe-area-inset-right, 0px);
+  --stage-safe-top:env(safe-area-inset-top, 0px);
+  --stage-safe-bottom:env(safe-area-inset-bottom, 0px);
+}
 html[data-home-boot] body::before {
   content:'';
   position:fixed;
@@ -29,6 +41,31 @@ body:has(#clubHome[data-scene=hangar]) { --home-poster:var(--hangar-preview); }
   body:has(#clubHome[data-scene=hangar]) { --home-poster:url('../../assets/menu/hangar-portrait.webp'); }
 }
 html[data-home-boot] #clubHome { z-index:2; }
+
+.home-loading { margin: 8px 0 0; color: var(--theme-muted); font: 650 .82rem/1.35 var(--deck-font); }
+#departureLoading { position:absolute; bottom:max(10px, var(--stage-safe-bottom)); color:#fff3d6; }
+#tutorialLoading { grid-column:1 / -1; }
+#tutorialDialog #tutorialTrainingTrigger {
+  padding:0; min-height:0; border:0; background:transparent; color:inherit; font:inherit; cursor:default;
+}
+#tutorialDialog #tutorialTrainingTrigger:hover { background:transparent; color:inherit; }
+#meleeEntry {
+  position:fixed; inset:0; margin:auto; width:min(355px, calc(100% - 28px)); padding:20px;
+  box-sizing:border-box; background:var(--theme-surface); color:var(--theme-text);
+  border:1px solid var(--theme-border); border-radius:12px; box-shadow:var(--ui-paper-edge);
+  font: .95rem/1.45 var(--deck-font);
+}
+#meleeEntry h2 { margin:0 44px 8px 0; }
+#meleeEntry p { margin:6px 0 12px; }
+#meleeEntry::backdrop { background:#0a202c80; }
+#meleeEntry .melee-entry-close {
+  position:absolute; top:8px; right:8px; width:44px; height:44px; font-size:1.3rem;
+  border:1px solid var(--theme-border); border-radius:6px; color:var(--theme-text); background:var(--theme-subtle);
+}
+#meleeEntry #meleeEnter {
+  min-height:44px; border:0; border-radius:6px; padding:6px 12px; font:inherit;
+  background:var(--theme-primary); color:var(--theme-on-primary); cursor:pointer;
+}
 #launchScreen {
   position:fixed;
   z-index:10000;

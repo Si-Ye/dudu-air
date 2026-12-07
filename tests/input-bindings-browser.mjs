@@ -72,7 +72,7 @@ try {
   await setAxis(2, 0);
   await settings.getByRole('button', { name: '保存', exact: true }).click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'bind-tab-gamepad');
-  await settings.getByRole('button', { name: '关闭设置' }).click();
+  await settings.locator('.settingsBack').click();
   await page.locator('#clubHome [data-route="solo"]').click();
   await waitMode('manual');
   await page.keyboard.press('g');
@@ -114,7 +114,7 @@ try {
   assert.equal(await axisBinding(0).textContent(), '轴 5');
   await setAxis(4, -1);
   await settings.getByRole('button', { name: '保存', exact: true }).click();
-  await settings.getByRole('button', { name: '关闭设置' }).click();
+  await settings.locator('.settingsBack').click();
   await frames();
   await pressPad(33, true);
   await waitMode('autopilot');
@@ -199,7 +199,7 @@ try {
   await page.locator('#clubOptions').click();
   await settings.locator('#settingsReset').click();
   assert.equal(await page.locator('#keyboardHints [data-bind-key="KeyG"]').textContent(), 'G');
-  await settings.getByRole('button', { name: '关闭设置' }).click();
+  await settings.locator('.settingsBack').click();
   await page.keyboard.press('g');
   await waitMode('auto');
   assert.deepEqual(errors, []);

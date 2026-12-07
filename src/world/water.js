@@ -5,7 +5,8 @@ import { seaSurface } from './sea-surface.js';
 
 export function createSea(scene, sky) {
   const sea = new Reflector(seaSurface(2600),{
-    textureWidth:512, textureHeight:320, multisample:4, clipBias:.0001,
+    // Multisampled half-float targets can resolve to negative colors at grazing angles.
+    textureWidth:512, textureHeight:320, multisample:0, clipBias:.0001,
     shader:{
     uniforms:{
       tDiffuse:{value:null}, color:{value:null}, textureMatrix:{value:null},
@@ -25,6 +26,7 @@ export function createSea(scene, sky) {
       varying vec4 mirrorPoint;
       uniform sampler2D tDiffuse;
       uniform float mirrorReady;
+      uniform vec2 mirrorTexel;
       uniform vec3 aircraftShadow;
       uniform float t, detail, reflections, aircraftVisible;
       ${skyShader}
@@ -41,7 +43,8 @@ export function createSea(scene, sky) {
           bend += 2.6*(eddy-.5);
           swell += .81*sin(dot(p,vec2(-.056,.095))) + 1.3*eddy;
         }
-        vec2 slope = vec2(.043,.035)*waveSlope(swell+.85*bend);
+        vec2 swellSlope = vec2(.043,.035)*waveSlope(swell+.85*bend);
+        vec2 slope = swellSlope;
         if(detail>.5) {
           slope += vec2(-.048,.083)*waveSlope(dot(p,vec2(-.24,.47))+1.67*bend+waveTime*.86);
           slope += vec2(.036,.020)*waveSlope(dot(p,vec2(.72,.28))-waveTime*1.14+sin(swell));
@@ -67,12 +70,21 @@ export function createSea(scene, sky) {
         if(reflections>.5) {
           vec3 reflected = normalize(mix(vec3(-view.x,view.y,-view.z),r,.56));
           vec3 skyReflection = daylightSky(reflected,worldPoint,0.,0.);
-          if(mirrorReady>.5 && mirrorPoint.w>0.) {
-            vec2 uv = mirrorPoint.xy/mirrorPoint.w + slope*.014;
-            vec2 edge = min(uv,1.-uv);
+          float objectCoverage = 0.;
+          if(mirrorReady>.5) {
+            vec2 projected = mirrorPoint.xy / max(mirrorPoint.w,.0001);
+            vec2 dx = dFdx(projected), dy = dFdy(projected);
+            // Let the fine waves catch light without scattering thin reflected geometry.
+            vec2 limit = .9*mirrorTexel;
+            vec2 ripple = clamp(swellSlope*.022+(slope-swellSlope)*.004,-limit,limit);
+            vec2 uv = projected + ripple;
+            vec2 edge = min(projected,1.-projected);
             float weight = smoothstep(0.,.05,min(edge.x,edge.y))*(1.-smoothstep(180.,460.,distanceToEye));
-            vec4 coast = texture2D(tDiffuse,uv);
-            skyReflection = mix(skyReflection,coast.rgb+skyReflection*(1.-coast.a),weight);
+            if(mirrorPoint.w>0. && weight>0.) {
+              vec4 objects = textureGrad(tDiffuse,uv,dx,dy);
+              objectCoverage = clamp(objects.a*weight,0.,1.);
+              skyReflection = skyReflection*(1.-objectCoverage)+objects.rgb*weight;
+            }
           }
           color = mix(body,skyReflection*.82,fresnel*.77);
           vec3 halfVector = normalize(view+sunDirection);
@@ -81,7 +93,7 @@ export function createSea(scene, sky) {
           float roughness = .0065+variance;
           float width = max(.0001,1.-cosine*cosine*(1.-roughness));
           float lobe = roughness*roughness/(width*width);
-          color += keyColor*lobe*(.58+1.35*fresnel)*(.0065/roughness);
+          color += keyColor*lobe*(.58+1.35*fresnel)*(.0065/roughness)*(1.-objectCoverage);
         }
         if(highClouds>.5 && detail>1.5) {
           vec2 shadowPoint = p+sunDirection.xz*(265./max(.16,sunDirection.y));
@@ -118,7 +130,7 @@ export function createSea(scene, sky) {
       }`,
     },
   });
-  const reflection = sea.getRenderTarget().texture;
+  const target = sea.getRenderTarget(), reflection = target.texture;
   reflection.generateMipmaps = true;
   reflection.minFilter = T.LinearMipmapLinearFilter;
   const uniforms = sea.material.uniforms;
@@ -126,10 +138,12 @@ export function createSea(scene, sky) {
     t:skyUniforms.skyTime, reflections:{value:1},
     aircraftShadow:{value:new T.Vector3()}, aircraftVisible:{value:0}, detail:{value:0},
     reflectedWorld:{value:new T.Matrix4()}, mirrorReady:{value:0},
+    mirrorTexel:{value:new T.Vector2(1/target.width,1/target.height)},
   });
   sea.rotation.x = -Math.PI/2;
   scene.add(sea);
   const drawMirror = sea.onBeforeRender, inverseSea = new T.Matrix4();
+  const viewport = new T.Vector4(), lastProjection = new T.Matrix4();
   let lastCamera, lastTime = -Infinity;
   const lastEye = new T.Vector3(), lastRotation = new T.Quaternion();
   sea.onBeforeRender = (renderer, world, camera) => {
@@ -138,7 +152,16 @@ export function createSea(scene, sky) {
       uniforms.mirrorReady.value = 0;
       return;
     }
+    renderer.getCurrentViewport(viewport);
+    const scale = Math.min(.55, 896 / Math.max(1,viewport.z,viewport.w));
+    const width = Math.max(1, Math.round(viewport.z*scale)), height = Math.max(1, Math.round(viewport.w*scale));
+    if (target.width !== width || target.height !== height) {
+      target.setSize(width,height);
+      uniforms.mirrorTexel.value.set(1/width,1/height);
+      uniforms.mirrorReady.value = 0;
+    }
     if (uniforms.mirrorReady.value && lastCamera === camera && now-lastTime < 50 &&
+        lastProjection.equals(camera.projectionMatrix) &&
         lastEye.distanceToSquared(camera.position) < .000001 && lastRotation.angleTo(camera.quaternion) < .00001) return;
     const alpha = renderer.getClearAlpha(), skyVisible = sky.visible;
     const background = world.background;
@@ -151,6 +174,7 @@ export function createSea(scene, sky) {
       uniforms.reflectedWorld.value.multiplyMatrices(uniforms.textureMatrix.value,inverseSea.copy(sea.matrixWorld).invert());
       uniforms.mirrorReady.value = 1;
       lastCamera = camera;
+      lastProjection.copy(camera.projectionMatrix);
       lastEye.copy(camera.position);
       lastRotation.copy(camera.quaternion);
       lastTime = now;

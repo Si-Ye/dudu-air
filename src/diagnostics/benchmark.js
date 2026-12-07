@@ -99,7 +99,8 @@ function perfFlight(now, dt) {
   perfSamples = [];
   if (perfIndex === perfNames.length) {
     perfDone = true;
-    testDisplay.textContent = '性能试飞结果';
+    const heading = document.createElement('strong');
+    heading.textContent = '性能试飞结果';
     const list = document.createElement('div');
     for (const item of perfResults) {
       const row = document.createElement('p');
@@ -119,7 +120,7 @@ function perfFlight(now, dt) {
       location.replace(url.href);
       location.reload();
     };
-    testDisplay.append(list, note, again, back);
+    testDisplay.replaceChildren(back, heading, list, note, again);
     testDisplay.dataset.results = JSON.stringify(perfResults);
   }
 }

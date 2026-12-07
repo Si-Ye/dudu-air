@@ -1,0 +1,36 @@
+#airLockDisplay, #lockDrillNames { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+#airLockHeading, #airLockMarker, #lockDrillNames span { position: absolute; translate: -50% -50%; }
+#airLockHeading { width: 18px; height: 18px; color: #fff8d5; filter: drop-shadow(0 1px 2px #102d37); }
+#airLockHeading::before, #airLockHeading::after { content: ''; position: absolute; background: currentColor; }
+#airLockHeading::before { width: 100%; height: 1px; left: 0; top: 8px; }
+#airLockHeading::after { width: 1px; height: 100%; left: 8px; top: 0; }
+#airLockMarker { width: 44px; height: 44px; color: #fff8de; filter: drop-shadow(0 1px 2px #102d37); }
+#airLockMarker::before { content: ''; position: absolute; inset: 0; border: 2px solid currentColor; border-radius: 4px; }
+#airLockMarker[data-phase="candidate"]::before {
+  mask: conic-gradient(at 10px 10px, #0000 25%, #000 0) 0 0 / calc(100% - 10px) calc(100% - 10px);
+}
+#airLockMarker[data-phase="acquiring"]::before {
+  border: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, currentColor 0 calc(var(--lock-progress)*.5turn), #fff6 0 .5turn,
+    currentColor 0 calc(.5turn + var(--lock-progress)*.5turn), #fff6 0);
+  mask: radial-gradient(farthest-side, #0000 calc(100% - 3px), #000 calc(100% - 2px));
+}
+#airLockMarker[data-phase="locked"] { color: #ffcf68; }
+#airLockMarker[data-phase="lost"]::before { border-style: dashed; }
+#airLockState, #lockDrillNames span {
+  position: absolute; padding: 2px 5px; border-radius: 3px; background: #102e35ed;
+  color: inherit; white-space: nowrap; font: 650 .75rem/1.25 var(--mono); font-variant-numeric: tabular-nums;
+}
+#airLockState { top: 100%; left: 50%; transform: translate(-50%, 2px); }
+#lockDrillNames { z-index: 3; }
+#lockDrillNames span { color: #fff2d0; border: 1px solid #ffbc7c; }
+#lockDrillNames span + span { color: #dbf6ff; border-color: #83d6fc; }
+body.club-active #clubCombatControls { grid-template-columns: repeat(3, 55px); grid-template-areas: "nextTarget flare lock" ". stunt missile" ". gun boost"; }
+#clubCombatControls [data-hud="nextTarget"] { grid-area: nextTarget; }
+.nextTargetGlyph { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+@media (pointer: coarse) {
+  #clubCombatControls [data-hud="nextTarget"] {
+    --action-right: calc(var(--fire-size) + 34px);
+    --action-bottom: calc(2 * var(--utility-size) + 25px);
+  }
+}

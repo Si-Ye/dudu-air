@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { renderer } from '../core/renderer.js';
+import { canvas, renderer } from '../core/renderer.js';
 import { createPersonalAircraft } from '../models/personal-aircraft.js';
 import { setMascotBlink } from '../models/mascot-assets.js';
 import { coastSun, makeCoastMaterials, polishAirframe, sunsetEdgeLight } from './home-lighting.js';
@@ -48,9 +48,28 @@ function makeCoast() {
   }};
 }
 const aim=new T.Vector3();
-export function renderHome(mode,width,height,now) {
+function homeSet(mode) {
+  return mode === 'hangar' ? (hangar ??= makeHangar()) : (coast ??= makeCoast());
+}
+
+function withHomeLighting(night, render) {
+  const oldShadow = renderer.shadowMap.enabled, oldTone = renderer.toneMapping;
+  const exposure = renderer.toneMappingExposure;
+  try {
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = night ? 1.12 : 1.10;
+    return render();
+  } finally {
+    renderer.shadowMap.enabled = oldShadow;
+    renderer.toneMapping = oldTone;
+    renderer.toneMappingExposure = exposure;
+  }
+}
+
+function prepareHome(mode,width,height,now) {
   const night=mode==='hangar', time=reduce.matches?0:now/1000;
-  const set=night?(hangar??=makeHangar()):(coast??=makeCoast());
+  const set=homeSet(mode);
   const aspect=width/height,portrait=aspect<.8, angle=night?.53:.58;
   const dist=night?14.15:13.35;
   camera.aspect=aspect;
@@ -61,9 +80,58 @@ export function renderHome(mode,width,height,now) {
   aim.set(0,night?1.94:1.59,0);camera.lookAt(aim);
   camera.setViewOffset(width,height,portrait?0:width*(night?.129:-.160),height*(portrait?.21:night?.004:0),width,height);
   set.update(time);
-  const oldShadow=renderer.shadowMap.enabled,oldTone=renderer.toneMapping,exposure=renderer.toneMappingExposure;
-  try{
-    renderer.shadowMap.enabled=true;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=night?1.12:1.10;
-    renderer.render(set.scene,camera);
-  } finally {renderer.shadowMap.enabled=oldShadow;renderer.toneMapping=oldTone;renderer.toneMappingExposure=exposure;}
+  return set.scene;
+}
+
+export function renderHome(mode, width, height, now) {
+  const scene = prepareHome(mode, width, height, now);
+  withHomeLighting(mode === 'hangar', () => renderer.render(scene, camera));
+}
+
+let frame = null;
+const programs = new Map();
+
+function shadersReady(mode, w, h, now) {
+  if (!renderer.extensions.has('KHR_parallel_shader_compile')) return true;
+  if (!programs.has(mode)) {
+    programs.set(mode, false);
+    const scene = prepareHome(mode, w, h, now);
+    withHomeLighting(mode === 'hangar', () => renderer.compileAsync(scene, camera))
+      .then(() => programs.set(mode, true), () => programs.set(mode, true));
+  }
+  return programs.get(mode);
+}
+
+export function playHomeScene(home, onError) {
+  if (frame !== null) return;
+  const root = document.documentElement;
+  root.setAttribute('data-home-stage', '');
+  let width = 0, height = 0;
+  function draw(now) {
+    frame = null;
+    if (!home.open) return;
+    if (!document.hidden && !document.getElementById('clubSettings')?.open) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (w && h) {
+        try {
+          if (w !== width || h !== height) {
+            width = w;
+            height = h;
+            renderer.setSize(w, h, false);
+          }
+          const mode = home.dataset.scene;
+          if (shadersReady(mode, w, h, now)) {
+            renderHome(mode, w, h, now);
+            if (root.hasAttribute('data-home-boot')) {
+              root.removeAttribute('data-home-boot');
+              performance.mark('dudu-home-first-frame');
+              performance.mark('dudu-home-full-lighting');
+            }
+          }
+        } catch (error) { onError(error); return; }
+      }
+    }
+    frame = requestAnimationFrame(draw);
+  }
+  frame = requestAnimationFrame(draw);
 }

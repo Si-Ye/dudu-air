@@ -19,6 +19,9 @@ const flightState = {
   pitchRate: 0,
   airspeed: cruise,
   lastRoll: 0,
+  grounded: false,
+  gear: 0,
+  gearDown: false,
   then: performance.now(),
 };
 

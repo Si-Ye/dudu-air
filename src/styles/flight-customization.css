@@ -21,7 +21,7 @@ body.offPlane .utilityTools #modeBtn { display:none; }
   #dismissHints { display:grid; place-items:center; width:26px; height:26px; min-width:26px; min-height:26px; padding:0; flex:none; border:0; border-radius:4px; background:transparent; color:var(--theme-muted); }
   #dismissHints:is(:hover,:focus-visible) { background:var(--theme-subtle); color:var(--theme-text); }
   #dismissHints svg { width:15px; height:15px; }
-  #hintChoices { position:absolute; bottom:calc(100% + 7px); left:max(var(--gutter),env(safe-area-inset-left)); display:flex; gap:4px; margin:0; padding:5px; background:var(--deck-recess); border:1px solid var(--theme-border); border-radius:6px; box-shadow:0 4px 16px #0003; }
+  #hintChoices { position:absolute; bottom:calc(100% + 7px); right:max(var(--gutter),env(safe-area-inset-right)); display:flex; gap:4px; margin:0; padding:5px; background:var(--deck-recess); border:1px solid var(--theme-border); border-radius:6px; box-shadow:0 4px 16px #0003; }
   #hintChoices[popover] { position:fixed; inset:auto; }
   .stage .flightHint:has(#hintChoices:not([popover]):not([hidden])) { z-index:100; }
   #hintChoices[hidden] { display:none; }
@@ -62,6 +62,7 @@ body:is(.simPortrait,.simLandscape) #touchEditor[open] { inset:50% auto auto 50%
   touch-action:manipulation; border-radius:5px; padding:5px 9px; width:auto; min-height:36px; font:600 0.8125rem var(--deck-font); margin:0;
 }
 #touchEditor header button[data-edit=save] { background:var(--theme-primary); color:var(--theme-on-primary,#1b292b); }
+#touchEditor header button[data-edit=cancel] { width:44px; min-height:44px; padding:0; font-size:1.25rem; }
 .layoutViewport { min-height:0; position:relative; overflow:hidden; background:var(--deck-recess); border:1px solid var(--theme-border); border-radius:6px; }
 .layoutBoard {
   position:absolute; left:50%; top:50%; overflow:hidden; outline:1px solid #8ba8ad;
@@ -76,7 +77,8 @@ body:is(.simPortrait,.simLandscape) #touchEditor[open] { inset:50% auto auto 50%
   display:grid; place-items:center; margin:0; padding:0; border-radius:50%; border:2px solid #c1d4d6;
   color:#e8eff1; background:#1e303ccc; opacity:var(--touch-opacity); touch-action:none;
 }
-#touchEditor .layoutKey[aria-pressed=true] { outline:3px solid #ffce79; outline-offset:3px; border-color:#ffce79; color:#ffe3ac; }
+#touchEditor .layoutKey[hidden] { display:none; }
+#touchEditor .layoutKey[aria-pressed=true] { z-index:1; outline:3px solid #ffce79; outline-offset:3px; border-color:#ffce79; color:#ffe3ac; }
 #touchEditor .layoutStick::before { content:''; width:43%; height:43%; border:2px solid currentColor; border-radius:50%; background:#7b969b66; }
 .layoutInspector { justify-content:center; }
 .layoutInspector label { display:grid; grid-template-columns:auto auto; align-items:center; gap:2px 6px; font-size:0.75rem; color:var(--theme-muted); }

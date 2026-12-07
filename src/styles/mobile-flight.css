@@ -1,0 +1,264 @@
+#toolsMenu .touchMenuAction { display: none; }
+
+@media (pointer: coarse) {
+  .stage {
+    --touch-start: max(8px, var(--stage-safe-left));
+    --touch-end: max(8px, var(--stage-safe-right));
+    --touch-top: calc(var(--stage-safe-top) + 6px);
+    --touch-hud-top: calc(var(--touch-top) + 49px);
+    --touch-panel: #132c38df;
+    --touch-line: #adc4cb85;
+    --strip-height: 44px;
+  }
+
+  body .stage #flightHeader {
+    top: var(--touch-top);
+    padding-inline: var(--touch-start) var(--touch-end);
+    gap: 4px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  body:not(.immersive):not(.barFolded) #flightHeader :is(#clubEntry, #wide, #toolsMenu) { pointer-events: auto; }
+  body .stage #flightHeader :is(.live, .brand b, .brand small, .topActions button:not(#wide)) { display: none; }
+  body .stage #flightHeader .topActions { margin-inline-start: auto; }
+  body .stage #flightHeader :is(#clubEntry, #wide, #toolsMenu > summary) {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0;
+    border: 1px solid var(--touch-line);
+    border-radius: 9px;
+    background: var(--touch-panel);
+    color: #f1f6f7;
+  }
+  body .stage #flightHeader .brand .mark { display: block; width: 29px; margin: 0; color: #f9dfac; }
+  #flightHeader #toolsMenu { padding: 0; border: 0; }
+  #flightHeader #toolsMenu summary span { display: none; }
+  #flightHeader #toolsMenu summary::before { scale: 1.22; }
+  body .stage :is(#flightHeader, #clubHud) :is(button, summary):active { scale: 1; }
+  body[data-input-device=touch] .stage #clubEntry:focus { outline: 0; }
+  body:not(.barFolded) #foldHeader { display: none; }
+  .barFolded #foldHeader { top: var(--touch-top); right: var(--touch-end); }
+  #toolsMenu .headerBtns {
+    top: calc(100% + 4px);
+    right: var(--touch-end);
+    width: min(264px, calc(100cqw - var(--touch-start) - var(--touch-end)));
+    max-width: none;
+    max-height: calc(100cqh - var(--touch-hud-top) - var(--stage-safe-bottom) - 8px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--theme-surface);
+  }
+  #toolsMenu .headerBtns > .touchMenuAction:not([hidden]) { display: flex; }
+  #toolsMenu .headerBtns > .touchMenuAction[aria-pressed=true] { color: var(--theme-primary); }
+
+  body .stage .hudRail {
+    top: var(--touch-hud-top);
+    display: block;
+    padding-inline: var(--touch-start) var(--touch-end);
+  }
+  body .stage .hudRail :is(.viewTools, .utilityTools),
+  body[data-runway] .stage .hudRail .info { display: none; }
+  body .stage .hudRail .info {
+    width: max-content;
+    max-width: min(44cqw, 185px);
+    padding: 4px 6px;
+    gap: 6px;
+    border: 1px solid var(--touch-line);
+    background: var(--touch-panel);
+  }
+  body .stage .hudRail .metric strong { font-size: calc(1.05rem * var(--ui-text-scale, 1)); }
+  body .stage .hudRail .metric + .metric { padding-inline-start: 5px; }
+  .hudRail #compass {
+    top: -42px;
+    left: calc(var(--touch-start) + 49px);
+    right: calc(var(--touch-end) + 96px);
+    width: auto;
+    max-width: 144px;
+    margin-inline: auto;
+    translate: none;
+    background: var(--touch-panel);
+  }
+  @container flight (width >= 410px) {
+    .hudRail #compass { left: calc(var(--touch-start) + 96px); }
+  }
+  body .stage #compass .bearingWindow { margin-top: 1px; height: 8px; }
+  body .stage #compass .compassReadout { font-size: .76rem; }
+  body:not(.inspecting) .stage .flightHint { display: none; }
+
+  body .stage #joystick {
+    background: radial-gradient(circle, #11283428 0 48%, #172f3f72 49% 100%);
+    border: 1px solid #cfdee386;
+    box-shadow: inset 0 0 0 1px #122a3970;
+  }
+  body .stage #joystick.engaged { background: radial-gradient(circle, #1633425c 0 48%, #172f3fd0 49% 100%); }
+  body .stage #joystick #knob { width: 39%; height: 39%; }
+  body .stage #clubCombatControls.commands > button.positionedTouch {
+    display: grid;
+    place-content: center;
+    gap: 1px;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 10px;
+    isolation: isolate;
+    background: transparent;
+    color: #f6fbfc;
+    box-shadow: none;
+    --button-border: #c8d9df8f;
+    --button-fill: #163342b8;
+  }
+  body .stage #clubCombatControls.commands > button.positionedTouch::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 3px;
+    border: 1px solid var(--button-border);
+    border-radius: 50%;
+    background: var(--button-fill);
+    pointer-events: none;
+  }
+  body .stage #clubCombatControls.commands > #gunFire { --button-border: #ffe0a4cc; --button-fill: #214551c7; }
+  body .stage #clubCombatControls.commands > #boost { --button-border: #d5ead9b0; --button-fill: #254c45ba; }
+  body .stage #clubCombatControls.commands > button.positionedTouch:is(.down, :active, [aria-pressed=true]):enabled {
+    --button-border: #fff0cb;
+    --button-fill: #f3d89f;
+    color: #18333d;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #clubCombatControls #gunFire .gunGlyph { transform: none; }
+  #clubCombatControls #runwayBrake span { font: 700 .73rem/1 var(--deck-font); }
+  body .stage #clubCombatControls.commands > button.positionedTouch[hidden],
+  body .stage #clubCombatControls.commands > :is(#bail, #stuntToggle):not([data-touch-custom]),
+  body[data-runway] .stage #clubCombatControls.commands > :not(#boost, #runwayBrake),
+  body.hasLockDrill .stage #clubCombatControls.commands > :not([data-hud=lock], [data-hud=nextTarget]),
+  body:has(#challengeRead[data-race]:not([hidden])) .stage #clubCombatControls.commands > :not(#boost, #runwayBrake) {
+    display: none !important;
+  }
+
+  body .stage #runwayHud,
+  body .stage #lockDrillRead,
+  body .stage #challengeRead[data-race] {
+    top: var(--touch-hud-top);
+    right: var(--touch-end);
+    bottom: auto;
+    left: auto;
+    width: min(218px, calc(100cqw - var(--touch-start) - var(--touch-end)));
+    padding: 5px 7px;
+    background: var(--touch-panel);
+    border-color: var(--touch-line);
+    box-shadow: none;
+    font-size: calc(.74rem * var(--ui-text-scale, 1));
+  }
+  body .stage #lockDrillRead {
+    right: auto;
+    left: var(--touch-start);
+    width: min(222px, calc(100cqw - var(--touch-start) - var(--touch-end)));
+  }
+  #runwayHud .runway-heading { gap: 5px; }
+  #runwayHud .runway-heading button { min-width: 44px; }
+  #runwayHud .runway-indicators { margin: 2px 0; padding-block: 2px; }
+  #runwayHud:is([data-phase=taxi], [data-phase=climb], [data-phase=circuit], [data-phase=enroute]) .runway-indicators > :nth-child(2) { display: none; }
+  #runwayHud:is([data-phase=climb], [data-phase=circuit], [data-phase=enroute]) .runway-indicators > :nth-child(3) { display: none; }
+  #runwayHud .runway-indicators { grid-template-columns: repeat(auto-fit, minmax(42px, 1fr)); }
+  #runwayHud .runway-actions { margin-top: 3px; }
+  #runwayHud:not([data-phase=complete], [data-phase=failed]) .runway-actions:not(:has(#runwayApproach:not([hidden]))) { display: none; }
+  #runwayHud:not([data-phase=complete], [data-phase=failed]) #runwayRetry { display: none; }
+
+  body .stage #challengeRead[data-race] { width: min(218px, 58cqw); }
+  @container flight (aspect-ratio > 1 / 1) and (width < 700px) {
+    body .stage #runwayHud,
+    body .stage #challengeRead[data-race] {
+      width: min(210px, calc(37cqw - var(--touch-end) - 4px));
+    }
+    body .stage #lockDrillRead { width: min(210px, calc(37cqw - var(--touch-start) - 4px)); }
+  }
+  #challengeRead[data-race] .practiceHudHead { gap: 3px; }
+  #challengeRead[data-race] :is(.practiceHudLabels, p) { line-height: 1.2; }
+  body .stage #challengeRead[data-race] :is(p,.challengeActions) { margin-top: 3px; }
+  body .stage #challengeRead[data-race][data-state=active] #raceRetry { display: none; }
+  #challengeRead[data-race] .challengeActions:has(> :is(#raceSplits,#challengeCheckpoint):not([hidden])) { display: flex; }
+  #challengeRead[data-race][data-state=active] .challengeActions:not(:has(> :is(#raceSplits,#challengeCheckpoint):not([hidden]))) { display: none; }
+  .stage #challengeRead[data-race] .raceSplitPanel {
+    inset-inline: auto 0;
+    width: 100%;
+    min-width: 160px;
+    max-height: min(128px, 29cqh);
+  }
+  @container flight (height < 370px) {
+    body .stage #runwayHud { max-height: calc(100cqh - var(--touch-hud-top) - var(--stage-safe-bottom) - 132px); overflow: auto; }
+    .stage #challengeRead[data-race] .raceSplitPanel { max-height: 18cqh; }
+  }
+  #lockDrillRead #lockDrillGuide { margin: 2px 0 4px; }
+  #lockDrillRead .lockDrillActions { margin-top: 3px; padding-top: 2px; }
+
+  body .stage #clubHud { --club-ui: var(--touch-panel); }
+  body .stage #clubHud .club-hud-ribbon {
+    top: var(--touch-hud-top);
+    right: var(--touch-end);
+    left: auto;
+    transform: none;
+    text-align: right;
+  }
+  #clubHud :is(#clubScore, #clubFreeBadge) {
+    gap: 4px;
+    padding: 3px 5px;
+    font-size: calc(.75rem * var(--ui-text-scale, 1));
+  }
+  #clubHud #clubSquad { margin-top: 2px; font-size: .65rem; }
+  #clubHud #clubKillFeed {
+    top: calc(var(--touch-hud-top) + 66px);
+    right: var(--touch-end);
+    font-size: .68rem;
+  }
+  #clubHud #clubKillFeed li { max-width: min(38cqw, 215px); padding: 3px 4px; }
+  #clubHud #clubKillFeed li:nth-child(n + 3) { display: none; }
+  body .stage #clubHud #clubThreat {
+    top: calc(var(--touch-hud-top) + 46px);
+    left: var(--touch-start);
+    max-width: min(51cqw, 210px);
+    padding: 3px 5px;
+    transform: none;
+    font-size: .74rem;
+  }
+  body .stage #clubHud #clubBoundary { top: calc(var(--touch-hud-top) + 70px); max-width: 70cqw; }
+  body .stage #clubHud #clubCombatNotice {
+    top: auto;
+    right: var(--touch-end);
+    bottom: calc(var(--stage-safe-bottom) + clamp(163px, 44cqmin, 196px));
+    left: auto;
+    transform: none;
+    font-size: .73rem;
+  }
+  body .stage #clubHud #clubCombatRead {
+    left: var(--touch-start);
+    bottom: calc(var(--stage-safe-bottom) + clamp(122px, 35cqmin, 148px));
+    transform: none;
+    background: var(--touch-panel);
+  }
+  #clubHud :is(#clubHealth,.equipment-slot) { min-width: 0; padding: 4px 5px; gap: 2px; }
+  #clubHud #clubHp { font-size: 1.05rem; }
+  #clubHud .equipment-slot b { font-size: .95rem; }
+  #clubHud :is(.slot-label,#clubCombatRead small) { font-size: .625rem; }
+  #clubCombatRead .slot-label svg { width: 10px; height: 10px; }
+
+  body .stage #notice.visible { top: calc(var(--touch-hud-top) + 43px); }
+  body .stage #groundAlert { top: calc(var(--touch-hud-top) + 70px); }
+  body .stage #groundAlert:not([hidden]) + #notice { top: calc(var(--touch-hud-top) + 106px); }
+  body[data-melee=watch] .stage #meleeHud {
+    width: min(249px, calc(100cqw - var(--touch-start) - var(--touch-end)));
+    inset: var(--touch-top) auto auto var(--touch-start);
+    padding: 4px 6px 5px;
+  }
+  #meleeHud .melee-hud-head { margin-bottom: 3px; }
+  #meleeHud .melee-readout { padding-block: 3px; }
+  #meleeHud #meleeHelp { margin-top: 3px; font-size: .72rem; }
+}

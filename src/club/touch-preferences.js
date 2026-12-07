@@ -1,6 +1,7 @@
 export const touchKeys = {
   joystick: '摇杆', boost: '加速', gunFire: '机枪', missileFire: '导弹',
-  stuntToggle: '特技', soloFlare: '干扰弹', bail: '跳伞', lock: '联机锁定',
+  stuntToggle: '特技', soloFlare: '干扰弹', bail: '跳伞', lock: '锁定', nextTarget: '下一目标',
+  runwayBrake: '减速 / 刹车',
 };
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 export function normalizeTouchLayouts(value) {
@@ -21,28 +22,36 @@ export function normalizeTouchLayouts(value) {
 
 // Centres are stored as fractions of the safe rectangle. Drawing and hit testing use the same diameter.
 export function layoutGeometry(key, record = {}, frame) {
-  const { width, height, left, right, top, bottom } = frame;
+  const { width, height, left, right, top, bottom, controls = 'combat' } = frame;
   const w = width - left - right, h = height - top - bottom;
   const short = Math.min(w, h);
-  const stick = clamp(short * .28, 96, 124), fire = clamp(short * .195, 68, 84);
-  const small = clamp(short * .13, 46, 56);
-  const edge = clamp(w * .035, 9, 32), foot = clamp(short * .045, 12, 22);
-  const gap = clamp(w * .022, 6, 14);
-  const gunX = w - edge - fire, innerX = gunX - gap - small;
-  const utilityRow = foot + stick + gap;
+  const landscape = w > h;
+  const stick = clamp(short * (landscape ? .27 : .26), 88, 108);
+  const fire = clamp(short * .17, 58, 70), small = clamp(short * .114, 44, 49);
+  const edge = landscape ? clamp(short * .039, 10, 17) : clamp(w * .033, 9, 15);
+  const foot = landscape ? clamp(h * .045, 12, 20) : clamp(h * .026, 14, 24);
+  const gap = 7;
+  const outer = w - edge - fire / 2, middle = w - edge - fire - gap - small / 2;
+  const inner = middle - small - gap;
+  const primaryRow = h - foot - fire / 2;
+  const upperRow = h - foot - fire - gap - small / 2;
+  const lockOnly = controls === 'lock';
   const original = {
-    joystick:[stick, edge, foot], stuntToggle:[small, edge, utilityRow],
-    soloFlare:[small, edge+small+gap, utilityRow],
-    bail: w < 310 ? [44,edge+2*(small+gap),utilityRow] : [44,edge+stick+gap,foot],
-    gunFire:[fire,gunX,foot+4], boost:[small,innerX,foot],
-    missileFire:[small,w-edge-small,foot+fire+gap+4], lock:[small,innerX,foot+small+gap+4],
+    joystick: [stick, edge + stick / 2, h - foot - stick / 2],
+    stuntToggle: [small, edge + small / 2, h - foot - stick - gap - small / 2],
+    bail: [44, edge + small + gap + 22, h - foot - stick - gap - small / 2],
+    gunFire: [fire, outer, primaryRow], boost: [small, middle, primaryRow],
+    soloFlare: [small, inner, primaryRow], missileFire: [small, outer, upperRow],
+    lock: [small, lockOnly ? outer : middle, lockOnly ? primaryRow : upperRow],
+    nextTarget: [small, lockOnly ? middle : inner, lockOnly ? primaryRow : upperRow],
+    runwayBrake: controls === 'combat' ? [small, outer, upperRow - small - gap] : [small, middle, upperRow],
   }[key];
-  const [size, x, up] = original;
+  const [size, x, y] = original;
   const diameter = Math.min(w,h,Math.max(44,size*(record.scale ?? 1)));
   const half = diameter/2;
   return {
-    x: left+clamp(record.x == null ? x+size/2 : record.x*w, half,w-half),
-    y: top+clamp(record.y == null ? h-up-size/2 : record.y*h, half,h-half),
+    x: left+clamp(record.x == null ? x : record.x*w, half,w-half),
+    y: top+clamp(record.y == null ? y : record.y*h, half,h-half),
     diameter, opacity:record.opacity ?? 1,
   };
 }

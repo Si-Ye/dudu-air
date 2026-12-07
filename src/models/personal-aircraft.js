@@ -4,6 +4,7 @@ import { flightArms, hindLegs, mascotSkin, pilot } from './mascot.js';
 import { launchOffset, restRotation } from './parachutist.js';
 import { disposePilotAppearance, setPilotAppearance } from './wardrobe.js';
 import { disposeAirframePaint, setLivery, setTeamMark } from './airframe-paint.js';
+import { disposeLandingGear } from './landing-gear.js';
 
 const seatedTemplate = pilot.clone(false);
 seatedTemplate.name = '肥嘟嘟';
@@ -68,6 +69,7 @@ export function createPersonalAircraft() {
     },
     setPilotVisible(visible) { mascot.visible = Boolean(visible); },
     dispose() {
+      disposeLandingGear(rig);
       disposePilotAppearance(mascot);
       disposeAirframePaint(airframe);
       rig.removeFromParent();

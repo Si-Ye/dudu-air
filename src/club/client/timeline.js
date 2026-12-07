@@ -21,11 +21,14 @@ function interpolate(previous, next, fraction, extrapolation) {
   const z = previous.z + worldDelta(next.z - previous.z, MAP_DEPTH) * fraction;
   return { ...next, x: worldDelta(x + (next.vx ?? 0) * extrapolation, MAP_WIDTH),
     y: y + (next.vy ?? 0) * extrapolation, z: worldDelta(z + (next.vz ?? 0) * extrapolation, MAP_DEPTH),
+    ...(next.gear === undefined ? {} : { gear: (previous.gear ?? next.gear) * (1 - fraction) + next.gear * fraction }),
     q: next.q ? mixQuaternion(previous.q, next.q, fraction) : undefined };
 }
 
 function blendList(previous, next, fraction, extrapolation) {
-  return next.map(item => interpolate(previous.find(old => old.id === item.id), item, fraction, extrapolation));
+  if (previous === next && !extrapolation) return next;
+  const byId = new Map(previous.map(item => [item.id, item]));
+  return next.map(item => interpolate(byId.get(item.id), item, fraction, extrapolation));
 }
 
 export class FlightTimeline {
@@ -49,9 +52,9 @@ export class FlightTimeline {
     if (this.inputs.length > 10) this.inputs.shift();
   }
 
-  sample(serverNow) {
+  sample(serverNow, delay = RENDER_DELAY) {
     if (!this.latest) return null;
-    const target = serverNow - RENDER_DELAY;
+    const target = serverNow - delay;
     const at = this.frames.findIndex(frame => frame.serverTime >= target);
     const next = at < 0 ? this.latest : this.frames[at];
     const previous = at <= 0 ? next : this.frames[at - 1];

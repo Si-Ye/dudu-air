@@ -1,22 +1,24 @@
 export const keyboardActions = Object.freeze({
-  KeyW: '低头 / 向前', KeyS: '抬头 / 向后', KeyA: '左滚 / 向左', KeyD: '右滚 / 向右',
-  ShiftLeft: '加速', ShiftRight: '加速（备用）', KeyG: '切换飞行模式',
-  KeyJ: '机枪', KeyK: '导弹', KeyN: '干扰弹', KeyL: '锁定目标（团队战）', KeyE: '跳伞（单飞）', KeyR: '重新起飞（单飞）',
+  KeyW: '低头 / 向前', KeyS: '抬头 / 向后', KeyA: '左滚 / 地面向左', KeyD: '右滚 / 地面向右',
+  ShiftLeft: '加速（飞机） / 下降（自由观战）', ShiftRight: '加速或下降（备用）', KeyG: '切换飞行模式',
+  KeyJ: '机枪', KeyK: '导弹', KeyN: '干扰弹', KeyL: '锁定目标（团队战 / 训练）', KeyT: '下一目标（团队战 / 训练）',
+  KeyB: '空中减速 / 地面刹车',
+  KeyE: '跳伞（单飞）', KeyR: '重新起飞 / 重试 / 自由镜头归位',
   KeyC: '切换镜头', KeyF: '座舱视角', KeyM: '查看角色（单飞） / 海图（联机）',
   KeyH: '操作说明（单飞） / 对局菜单（联机）',
-  KeyP: '拍照（单飞）', Space: '暂停与继续（单飞） / 对局菜单（联机）', KeyI: '沉浸模式', Tab: '按住查看战绩（联机）',
+  KeyP: '拍照（单飞）', Space: '暂停（单飞） / 对局菜单（联机） / 上升（自由观战）', KeyI: '沉浸模式', Tab: '按住查看战绩（联机）',
   Escape: '关闭游戏界面 / 打开对局菜单', BracketLeft: '观战上一位队友', BracketRight: '观战下一位队友',
   Digit1: '桶滚', Digit2: '垂直筋斗', Digit3: '刀锋通场', Digit4: '半筋斗翻转', Digit5: '四点横滚', Digit6: '水平八字',
 });
 
 export const controllerActions = Object.freeze([
   '跳伞或重飞（单飞） / 确定（菜单）', '切换镜头（飞行） / 返回（菜单）', '座舱视角', '打开或关闭特技轮盘',
-  '切换飞行模式（单飞） / 干扰弹（联机） / 上一位队友（观战）',
+  '切换飞行模式（单飞） / 上一位队友（观战）',
   '导弹（飞行） / 下一位队友（观战）', '加速', '机枪',
   '海图（单飞） / 对局战绩（联机） / 返回（菜单）', '暂停与继续（单飞） / 对局菜单（联机）',
-  '左杆按下（备用）', '锁定目标（团队战）',
-  '飞行菜单（单飞） / 向上选择（菜单）', '拍照（单飞） / 向下选择（菜单）', '向左选择（菜单）',
-  '干扰弹（单飞） / 向右选择（菜单）', '主按钮（备用）',
+  '下一目标（团队战 / 训练）', '锁定目标（团队战 / 训练）',
+  '飞行菜单（单飞） / 向上选择（菜单）', '拍照（单飞） / 向下选择（菜单）', '减速或刹车 / 向左选择（菜单）',
+  '干扰弹 / 向右选择（菜单）', '主按钮（备用）',
 ]);
 export const axisActions = Object.freeze(['滚转 / 左右移动', '俯仰 / 前后移动', '水平环视 / 特技选择', '垂直环视 / 特技选择']);
 const controllerNames = [
@@ -68,7 +70,8 @@ function normalizedBindings(value) {
   const oldKey = value?.keyboard?.KeyB;
   if (oldKey && !value.keyboard.Tab) {
     const usedTab = Object.values(value.keyboard).includes('Tab');
-    value = { ...value, keyboard: { ...value.keyboard, Tab: oldKey === 'KeyB' && !usedTab ? 'Tab' : oldKey } };
+    const { KeyB, ...oldKeyboard } = value.keyboard;
+    value = { ...value, keyboard: { ...oldKeyboard, Tab: KeyB === 'KeyB' && !usedTab ? 'Tab' : KeyB } };
   }
   for (const group of Object.keys(defaults)) {
     for (const action of Object.keys(result[group])) assignBinding(result, group, action, value?.[group]?.[action]);

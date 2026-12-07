@@ -1,5 +1,6 @@
-import { TAU as pi2, wrap } from './math.js';
-import { OBSERVATORY } from './observatory.js';
+import { TAU as pi2, smooth, wrap } from './math.js';
+import { OBSERVATORY, OBSERVATORY_MEADOW, meadowDistance } from './observatory.js';
+import { AIRPORT, airportElevation } from './airport.js';
 
 export const ISLAND_SPECS = [
   [97, -25, 36, 21, 43, 0, 13],
@@ -28,6 +29,7 @@ export const ISLAND_SPECS = [
   [-813, -439, 63, 38, 31, 4, 108],
   [-491, -431, 54, 39, 37, 4, 127],
   [-749, -505, 35, 24, 19, 4, 42],
+  [AIRPORT.x, AIRPORT.z, AIRPORT.rx, AIRPORT.rz, 6.2, 0, AIRPORT.seed],
 ];
 
 function noise(x, z, seed) {
@@ -88,7 +90,12 @@ export function createIslandSurface(rx, rz, h, biome, seed) {
         const level = Math.min(1, inland * 2.1);
         elevation += (h * .60 - elevation) * level * level * (3 - 2 * level);
       }
-      const y = 0.055 + Math.max(0, elevation);
+      let y = 0.055 + Math.max(0, elevation);
+      if (seed === AIRPORT.seed) y = airportElevation(xx, zz, y, t);
+      if (seed === 85 && t < .96) {
+        const blend = 1 - smooth(meadowDistance(xx + OBSERVATORY.x, zz + OBSERVATORY.z) / 13);
+        y += (OBSERVATORY_MEADOW.height - y) * blend;
+      }
       heights.push(y);
       samples.push([xx, y, zz, n, fine]);
     }

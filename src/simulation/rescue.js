@@ -42,7 +42,8 @@ import { mesh } from '../core/geometry.js';
 import { scene } from '../core/renderer.js';
 import * as T from 'three';
 import { placeMap } from '../world/harbors.js';
-import { CRUISE as cruise } from '../club/shared/flight.js';
+import { CRUISE as cruise, createGroundFlight } from '../club/shared/flight.js';
+import { HANGAR_START } from '../club/shared/airport.js';
 import { launchCorridor } from '../club/shared/spawn.js';
 import { autopilotElevation } from './autopilot-world.js';
 import { clearOrdnance } from './ordnance.js';
@@ -161,7 +162,7 @@ function strideOnSurface(dt, floor, water, moving) {
 
 function eject() {
   if (clubActive()) return;
-  if (!flightState.playing || !airborne()) return;
+  if (!flightState.playing || !airborne() || flightState.grounded) return;
   challenge.end('跳伞');
   pilot.getWorldPosition(rescue.position);
   pilot.getWorldQuaternion(exitQ);
@@ -204,7 +205,7 @@ function eject() {
   refresh();
 }
 
-function relaunch({ fromStart = false } = {}) {
+function relaunch({ fromStart = false, parked = false } = {}) {
   if (clubActive()) return;
   challenge.end('重新起飞');
   if (airborne() && !fromStart) return;
@@ -228,26 +229,30 @@ function relaunch({ fromStart = false } = {}) {
   raft.visible = false;
   const angle = Math.random() * Math.PI * 2;
   const spread = fromStart ? 0 : 8 + Math.random() * 20;
-  const x = fromStart ? 0 : loc.x + Math.cos(angle) * spread;
-  const z = fromStart ? 0 : loc.z - Math.sin(angle) * spread;
-  const heading = fromStart ? 0 : Math.random() * Math.PI * 2;
+    const x = parked ? HANGAR_START.x : fromStart ? 0 : loc.x + Math.cos(angle) * spread;
+    const z = parked ? HANGAR_START.z : fromStart ? 0 : loc.z - Math.sin(angle) * spread;
+    const heading = parked ? HANGAR_START.heading : fromStart ? 0 : Math.random() * Math.PI * 2;
   rig.position.set(x, 0, z);
   placeMap(rig.position, flightState.clock);
-  rig.position.y = launchCorridor(x, z, heading, flightState.clock, autopilotElevation).altitude;
+    rig.position.y = parked ? createGroundFlight(x, z, heading).y
+      : launchCorridor(x, z, heading, flightState.clock, autopilotElevation).altitude;
   flightState.heading = heading;
   flightState.pitch = flightState.bank = 0;
   rig.rotation.set(0, heading, 0, 'YZX');
   rig.visible = true;
   flightState.mode = 'manual';
   flightState.rollRate = flightState.pitchRate = 0;
-  flightState.airspeed = cruise;
+    flightState.grounded = flightState.gearDown = parked;
+    flightState.gear = parked ? 1 : 0;
+    flightState.airspeed = parked ? 0 : cruise;
   actDrift.set(0, 0, 0);
   flightState.mult = 1;
-  feedback('重新起飞');
+    feedback(parked ? '海风岛机库 · 沿黄线滑出' : '重新起飞');
   document.dispatchEvent(new Event('solo-relaunch'));
-  velocity.set(cruise, 0, 0).applyQuaternion(rig.quaternion);
-  flightState.actualSpeed = cruise;
-  viewState.camMode = 3;
+    velocity.set(flightState.airspeed, 0, 0).applyQuaternion(rig.quaternion);
+    flightState.actualSpeed = flightState.airspeed;
+    viewState.camMode = parked ? 4 : 3;
+    viewState.oldView = 3;
   viewState.orbit = viewState.elevation = 0;
   viewState.zoom = 1;
   viewState.first = true;

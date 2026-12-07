@@ -6,6 +6,7 @@ import { rig } from '../models/aircraft.js';
 import { landmarkFloorAt, landmarkSites, nearbyLandmarks } from './landmarks.js';
 import { mapDepth, mapWidth, worldDelta } from './regions.js';
 import { RescueCollider } from './rescue-collision.js';
+import { AIRPORT, airportPavementAt } from '../club/shared/airport.js';
 
 const terrainRoots = landforms,
   ledgeRay = new T.Raycaster(),
@@ -18,7 +19,12 @@ function terrainAt(x, z, tiled = false) {
     const d = g.userData,
       dx = tiled ? worldDelta(x - d.x, mapWidth) : x - g.position.x,
       dz = tiled ? worldDelta(z - d.z, mapDepth) : z - g.position.z;
-    if (Math.abs(dx) <= d.rx && Math.abs(dz) <= d.rz) y = Math.max(y, d.heightAt(dx, dz));
+    if (Math.abs(dx) <= d.rx && Math.abs(dz) <= d.rz) {
+      y = Math.max(y, d.heightAt(dx, dz));
+      if (d.updateAirport && Math.abs(dx) <= AIRPORT.halfLength && Math.abs(dz) <= 55) {
+        y = Math.max(y, airportPavementAt(dx, dz));
+      }
+    }
   }
   return y;
 }

@@ -7,7 +7,7 @@
 .clubPrefs input{min-width:0;accent-color:var(--theme-primary)}.clubPrefs output{font-variant-numeric:tabular-nums}
 #toolsMenu[open] .headerBtns{max-height:min(74cqh,calc(100cqh - var(--strip-height) - 12px));overflow-y:auto}
 #stuntWheel .act:focus-visible,#stuntWheel .act.padSelected{outline:3px solid #fce3a8;outline-offset:3px}
-body .commands #soloFlare{right:130px;bottom:4px;width:44px;height:44px;font-size:1.3125rem;color:#ffdb82}#soloFlare[data-spent=true]{opacity:.45}
+body .commands #soloFlare{right:130px;bottom:4px;width:44px;height:44px;font-size:1.3125rem;color:#ffdb82}
 body.offPlane #soloFlare,body.paused #soloFlare{display:none}
 @media(max-width:650px){#clubEntry{padding:4px 6px;font-size:0.6875rem}.clubPrefs label{font-size:0.75rem}}
 

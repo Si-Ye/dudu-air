@@ -18,7 +18,9 @@ function closeWheel() {
   return true;
 }
 function bindStuntWheel() {
-  const acts = [...$('stuntWheel').querySelectorAll('.act')];
+  const wheel = $('stuntWheel');
+  const acts = [...wheel.querySelectorAll('.act')];
+  let backdropPress = false;
   const updateShortcuts = () => acts.forEach((button, index) => {
     const action = `Digit${index + 1}`;
     button.title = `${keyLabel(action)} · ${keyboardActions[action]}`;
@@ -39,21 +41,26 @@ function bindStuntWheel() {
     release();
     uiState.wheel = true;
     $('stuntToggle').setAttribute('aria-expanded', 'true');
-    $('stuntWheel').showModal();
+    backdropPress = false;
+    wheel.showModal();
     for(const b of acts)b.classList.remove('padSelected');
     const first=acts.find(b=>b.getAttribute('aria-pressed')==='true') || acts[0];
     first.focus({preventScroll:true});
   };
   const resumeFlight = () => { if (closeWheel()) resetTime(); };
   $('wheelClose').onclick = resumeFlight;
-  $('stuntWheel').addEventListener('close', event => {
+  wheel.addEventListener('close', event => {
     if (!event.currentTarget.open) resumeFlight();
   });
-  $('stuntWheel').addEventListener('click', event => {
-    if (event.target === $('stuntWheel')) {
-      const rect = event.target.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) resumeFlight();
-    }
+  wheel.addEventListener('pointerdown', event => { backdropPress = event.target === wheel; });
+  wheel.addEventListener('pointercancel', () => { backdropPress = false; });
+  wheel.addEventListener('click', event => {
+    const fromBackdrop = backdropPress && event.target === wheel;
+    backdropPress = false;
+    // Opening the wheel on touch can retarget the following click to its backdrop.
+    if (!fromBackdrop) return;
+    const rect = wheel.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) resumeFlight();
   });
   for (const button of document.querySelectorAll('.act')) button.addEventListener('click', resumeFlight);
 }

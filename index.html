@@ -4,10 +4,10 @@
     <link rel="icon" href="data:," />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="dudu-local-build" content="14" />
+    <meta name="dudu-local-build" content="15" />
     <meta name="theme-color" content="#152e39" />
     <link rel="stylesheet" href="/src/styles/launch.css" />
-    <title>Dudu Air · 起飞大厅 V14</title>
+    <title>Dudu Air V15 · 群岛竞速</title>
   </head>
   <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -16,6 +16,11 @@
         <path id="icon-clubLobby" d="M3 18v-2a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v2M5 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0m9 6c3 0 4 1.7 4 4v1m-6-13a3 3 0 0 1 0 5.8"/>
         <path id="icon-model" d="m2 10 9-6 9 6v9H2zM6 18v-7h11v7M7 14h9"/>
         <path id="icon-challengeMenu" d="M5 16c-2.8-1.4-3.2-5.8-.7-9.8s6.4-6 9-4.5 2.5 5.8.1 9.8-5.8 6.1-8.4 4.5Zm5-4 9-6m-4 .1 4-.1-.8 4"/>
+        <path id="icon-tutorial" d="M11 6.5C8.5 4.4 5.6 4.3 2.5 5v12c3.1-.7 6-.6 8.5 1.5 2.5-2.1 5.4-2.2 8.5-1.5V5c-3.1-.7-6-.6-8.5 1.5Zm0 0v12m-5.5-9c1.2-.1 2.3.1 3.2.6m4.6 0c.9-.5 2-.7 3.2-.6"/>
+        <path id="icon-target-practice" d="M4 8V4h4m6 0h4v4m0 6v4h-4m-6 0H4v-4m7-6v6m-3-3h6"/>
+        <path id="icon-lighthouse-practice" d="M2.5 18.5h17M7 18.5l1.2-9h5.6l1.2 9M7.5 9.5v-4l3.5-2 3.5 2v4m-3.5 4v2m-6-9L2.5 5m14.5 1.5L19.5 5"/>
+        <path id="icon-duel-practice" d="M2.5 8.5h13m-3.5-3.5L16 8.5 12 12m7.5 1.5h-13m3.5-3.5L6 13.5l4 3.5"/>
+        <path id="icon-runway-practice" d="M8.2 3.5h5.6l4.2 15H4l4.2-15ZM11 5.5v2m0 2.5v2m0 2.5v2"/>
         <path id="icon-clubOptions" d="M3 6h5m5 0h6M3 15h8m5 0h3M12 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0"/>
       </defs>
     </svg>
@@ -27,11 +32,13 @@
           <button type="button" data-route="solo" autofocus>自由起飞</button>
           <button type="button" data-route="multi"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#icon-clubLobby"></use></svg>多人联机</button>
           <button type="button" data-route="closet"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#icon-model"></use></svg>机库与涂装</button>
-          <button type="button" data-route="course"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#icon-challengeMenu"></use></svg>穿环挑战</button>
+          <button type="button" data-route="course"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#icon-challengeMenu"></use></svg><span class="homeCourseLabel">群岛竞速</span></button>
+          <button type="button" data-route="tutorial" aria-haspopup="dialog" aria-controls="tutorialDialog"><svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><use href="#icon-tutorial"></use></svg>教程&amp;训练</button>
           <button type="button" data-route="settings"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#icon-clubOptions"></use></svg>设置</button>
         </nav>
         <p id="departureStorage" role="status" hidden></p>
       </div>
+      <p id="departureLoading" class="home-loading" role="status" hidden>正在准备飞行…</p>
     </dialog>
     <script>
       // The menu is available while the offline script is still being parsed or the web bundle is downloading.
@@ -70,7 +77,19 @@
           <details id="toolsMenu">
             <summary aria-label="飞行菜单" title="飞行菜单"><span>飞行菜单</span></summary>
             <div class="headerBtns">
+              <button type="button" class="touchMenuAction" data-touch-command="play">暂停</button>
               <button type="button" id="clubLobby" aria-haspopup="dialog" aria-controls="clubPanel"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#icon-clubLobby"></use></svg><span>多人联机</span></button>
+              <button type="button" class="touchMenuAction" data-touch-command="regionShortcut" aria-haspopup="dialog">航区海图</button>
+              <button type="button" class="touchMenuAction" data-touch-command="fp">切换座舱</button>
+              <button type="button" class="touchMenuAction" data-touch-command="cam">切换镜头</button>
+              <button type="button" class="touchMenuAction" data-touch-command="modeBtn">飞行模式</button>
+              <button type="button" class="touchMenuAction" data-touch-command="restartFlight">回机库</button>
+              <button type="button" class="touchMenuAction" data-touch-command="challengeRestart">重试航线</button>
+              <button type="button" class="touchMenuAction" data-touch-command="runwayRetry">重练本课</button>
+              <button type="button" class="touchMenuAction" data-touch-command="stuntToggle" aria-haspopup="dialog">特技轮盘</button>
+              <button type="button" class="touchMenuAction" data-touch-command="photoButton">拍照</button>
+              <button type="button" class="touchMenuAction" data-touch-command="bail">跳伞</button>
+              <button type="button" class="touchMenuAction" data-touch-command="audio" aria-pressed="true">音效</button>
               <button type="button" id="model" ><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#icon-model"></use></svg><span>机库与涂装</span></button>
               <button type="button" id="challengeMenu" aria-haspopup="dialog" aria-controls="navDialog"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#icon-challengeMenu"></use></svg><span>穿环挑战</span></button>
               <button type="button" id="help" aria-haspopup="dialog" aria-controls="guide"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 5c3-1.4 5.7-.9 8 1 2.3-1.9 5-2.4 8-1v12c-3-1.2-5.4-.8-8 1-2.6-1.8-5-2.2-8-1zM11 6v12"/></svg><span>操作说明</span></button>
@@ -80,35 +99,90 @@
           </details>
         </header>
         <button id="foldHeader" aria-controls="flightHeader" aria-expanded="true" aria-label="收起顶栏" title="收起顶栏"><i aria-hidden="true"></i></button>
+        <div id="airLockDisplay" aria-hidden="true" hidden>
+          <i id="airLockHeading"></i><div id="airLockMarker" hidden><span id="airLockState"></span></div>
+        </div>
+        <div id="lockDrillNames" aria-hidden="true" hidden><span>01</span><span>02</span></div>
+        <section id="lockDrillRead" class="practiceHud" aria-labelledby="lockDrillTitle" hidden>
+          <div class="practiceHudHead">
+            <div class="practiceHudLabels"><b id="lockDrillTitle">双目标锁定训练</b><span id="lockDrillStatus" role="status"></span></div>
+            <button type="button" class="hudClose" id="lockDrillExit" aria-label="退出锁定训练" title="退出锁定训练">×</button>
+          </div>
+          <p id="lockDrillGuide"></p>
+          <div class="lockDrillModes" role="group" aria-label="训练场景">
+            <button type="button" id="lockDrillCross" aria-pressed="true">交叉航线</button>
+            <button type="button" id="lockDrillCover" aria-pressed="false">灯塔遮挡</button>
+          </div>
+          <div class="lockDrillActions">
+            <button type="button" id="lockDrillReplay">重播</button>
+            <button type="button" id="lockDrillRespawn">目标复飞</button>
+          </div>
+        </section>
+        <section id="runwayHud" class="practiceHud" aria-labelledby="runwayTitle" hidden>
+          <div class="runway-heading"><button id="runwayBack" type="button" aria-label="返回教程">返回</button>
+            <div><b id="runwayTitle"></b><p id="runwayPhase" role="status"></p></div>
+          </div>
+          <dl class="runway-indicators">
+            <div><dt>速度</dt><dd id="runwaySpeed"></dd></div>
+            <div><dt>下沉率</dt><dd id="runwaySink"></dd></div>
+            <div><dt>中线偏移</dt><dd id="runwayDrift"></dd></div>
+            <div><dt>起落架</dt><dd id="runwayGear"></dd></div>
+          </dl>
+          <p id="runwayGate" hidden></p>
+          <p id="runwayGuide"></p>
+          <div class="runway-actions">
+            <button id="runwayRetry" type="button">重练本课</button>
+            <button id="runwayApproach" type="button" hidden>重练进近</button>
+          </div>
+        </section>
         <section id="challengeRead" hidden aria-label="穿环挑战进度">
-          <div><b id="challengeTitle"></b><time id="challengeTime">0.0 秒</time></div>
+          <div class="practiceHudHead">
+            <div class="practiceHudLabels"><b id="challengeTitle"></b><time id="challengeTime">0.0 秒</time></div>
+            <button type="button" class="hudClose" id="challengeExit" title="退出挑战" aria-label="退出挑战">×</button>
+          </div>
           <p><i id="challengeArrow" aria-hidden="true"></i><span id="challengeGuide"></span></p>
-          <div class="challengeActions"><button id="challengeExit" title="退出挑战" aria-label="退出挑战">退出挑战</button></div>
+          <div id="raceRead" hidden><output id="raceProgress"></output></div>
+          <div class="challengeActions">
+            <details id="raceSplits" hidden>
+              <summary aria-label="逐环分段与时间差">分段</summary>
+              <div class="raceSplitPanel">
+                <ol id="raceSplitList" aria-label="逐环分段"></ol>
+                <small id="racePracticeBest"></small>
+              </div>
+            </details>
+            <button id="challengeCheckpoint" type="button" title="从检查点练习" aria-label="从检查点练习" hidden>检查点</button>
+            <button id="raceRetry" type="button" hidden>重试</button>
+          </div>
           <span id="challengeAnnounce" class="srOnly" role="status" aria-live="polite"></span>
         </section>
         <div id="mist" aria-hidden="true"></div>
         <div id="groundAlert" role="alert" hidden lang="en"></div>
         <div id="notice" role="status" aria-live="polite"></div>
         <div id="immersionToast" role="status"></div>
-        <div class="flightHint"><button type="button" id="dismissHints" aria-label="隐藏底部操作说明条" aria-haspopup="true" aria-expanded="false" aria-controls="hintChoices" title="隐藏操作说明条"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button>
+        <div class="flightHint">
           <span id="phase">桶滚</span><span id="hint">摇杆或 WASD 接管</span>
           <div class="keyStrip" id="controlHints" role="group" aria-label="键盘与鼠标操作">
             <div id="keyboardHints">
+            <span class="lockTrainingHint"><kbd data-bind-key="KeyL">L</kbd>按住锁定</span><span class="lockTrainingHint"><kbd data-bind-key="KeyT">T</kbd>下一目标</span><span class="lockTrainingHint"><kbd data-bind-key="KeyR">R</kbd>重播</span>
             <span class="moveKey"><kbd data-bind-key="KeyW KeyS" data-bind-separator=" ">W S</kbd><b id="pitchHint">俯仰</b></span><span class="moveKey"><kbd data-bind-key="KeyA KeyD" data-bind-separator=" ">A D</kbd><b id="rollHint">滚转</b></span>
             <span class="airKey"><kbd data-bind-group="boost">Shift</kbd>加速</span><span class="airKey"><kbd data-bind-group="stunts">1–6</kbd>特技</span>
+              <span class="airKey"><kbd data-bind-key="KeyB">B</kbd>减速 / 刹车</span>
             <span class="airKey"><kbd data-bind-key="KeyG">G</kbd>切换飞行模式</span><span class="airKey"><kbd data-bind-key="KeyJ">J</kbd>机枪</span><span class="airKey"><kbd data-bind-key="KeyK">K</kbd>导弹</span>
             <span class="airKey"><kbd data-bind-key="KeyN">N</kbd>干扰弹</span><span><kbd id="rescueKey">E</kbd><b id="rescueHint">跳伞</b></span><span class="cameraKey"><kbd data-bind-key="KeyC">C</kbd>镜头</span><span><kbd data-bind-key="Space">空格</kbd>暂停</span><span><kbd data-bind-key="KeyI">I</kbd>沉浸</span><span class="mouseHelp" id="mouseHint">单击画面锁定鼠标</span>
             </div>
             <div id="padHints" hidden>
+              <span class="lockTrainingHint"><kbd data-bind-pad="11">右杆按下</kbd>锁定</span><span class="lockTrainingHint"><kbd data-bind-pad="10">左杆按下</kbd>下一目标</span>
               <span class="moveKey"><kbd data-bind-group="flight">左杆</kbd><b id="padMoveHint">驾驶</b></span><span class="cameraKey"><kbd data-bind-group="look">右杆</kbd>环视</span>
               <span class="airKey"><kbd data-bind-pad="6">LT/L2</kbd>加速</span><span class="airKey"><kbd data-bind-pad="7">RT/R2</kbd>机枪</span><span class="airKey"><kbd data-bind-pad="5">RB/R1</kbd>导弹</span>
+                <span class="airKey"><kbd data-bind-pad="14">方向键左</kbd>减速 / 刹车</span>
               <span class="airKey"><kbd data-bind-pad="3">Y/△</kbd>特技</span><span class="airKey"><kbd data-bind-pad="2">X/□</kbd>座舱</span>
               <span class="cameraKey"><kbd data-bind-pad="1">B/○</kbd>镜头</span><span><kbd data-bind-pad="0">A/×</kbd><b id="padRescueHint">跳伞</b></span>
               <span class="airKey"><kbd data-bind-pad="15">方向键右</kbd>干扰弹</span><span class="padPause"><kbd data-bind-pad="9">Start/Options</kbd><b id="padPauseHint">暂停</b></span>
             </div>
-            <div id="touchHints" hidden><span class="moveKey"><b id="touchMoveHint">拖动摇杆驾驶</b></span><span class="airKey">按住加速或机枪</span><span class="cameraKey">拖动画面环视</span></div>
+            <div id="touchHints" hidden><span class="lockTrainingHint">点按锁定或下一目标</span><span class="moveKey"><b id="touchMoveHint">拖动摇杆驾驶</b></span><span class="airKey">按住加速或机枪</span><span class="cameraKey">拖动画面环视</span></div>
             <div id="clubInputHints"></div>
           </div>
+          <button type="button" id="dismissHints" aria-label="隐藏底部操作说明条" aria-haspopup="true" aria-expanded="false" aria-controls="hintChoices" title="隐藏操作说明条"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button>
         </div>
         <div id="joystick" role="group" aria-label="飞行和移动摇杆">
           <span id="stickTop">低头</span><span id="stickBottom">抬头</span><span>◀</span><span>▶</span
@@ -118,6 +192,7 @@
         <div class="info">
           <div class="metric"><span>高度</span><strong id="alt">—</strong>M</div>
           <div class="metric"><span>速度</span><strong id="spd">—</strong>KM/H</div>
+            <small id="flightGearStatus" hidden></small>
         </div>
         <section id="compass" aria-label="飞行罗盘">
           <div class="compassReadout"><span id="cardinalNow" aria-hidden="true">E</span><b id="trackNow">090°</b></div>
@@ -139,17 +214,24 @@
           <button id="boost" aria-label="按住加速" title="加速" data-hold="ShiftLeft"><i class="glyph boostGlyph" aria-hidden="true"></i></button
           ><button id="bail" aria-label="弃机跳伞" title="弃机跳伞"><i class="glyph parachuteGlyph" aria-hidden="true"></i></button>
           <button id="stuntToggle" aria-label="打开特技轮盘" title="特技轮盘 · 1–6" aria-haspopup="dialog" aria-controls="stuntWheel" aria-expanded="false"><i class="glyph stuntGlyph" aria-hidden="true"></i></button>
-          <button id="soloFlare" aria-label="干扰弹 1/1" title="干扰弹"><i class="glyph flareGlyph" aria-hidden="true"></i></button><button id="gunFire" aria-label="按住发射机枪" title="按住发射机枪" aria-keyshortcuts="J"><i class="glyph gunGlyph" aria-hidden="true"></i></button>
+          <button id="soloFlare" aria-label="无限干扰弹" title="干扰弹 ∞"><i class="glyph flareGlyph" aria-hidden="true"></i></button><button id="gunFire" aria-label="按住发射机枪" title="按住发射机枪" aria-keyshortcuts="J"><i class="glyph gunGlyph" aria-hidden="true"></i></button>
           <button id="missileFire" aria-label="发射导弹（K）" title="发射导弹（K）"><i class="glyph missileGlyph" aria-hidden="true"></i></button>
+            <button id="runwayBrake" type="button" data-hold="KeyB" aria-label="按住减速或刹车" title="按住减速或刹车" hidden><i class="glyph brakeGlyph" aria-hidden="true"></i><span>减速</span></button>
           <button type="button" data-hud="flare" aria-label="释放干扰弹" title="干扰弹" aria-keyshortcuts="N" hidden><i class="glyph flareGlyph" aria-hidden="true"></i><span>干扰弹</span></button>
           <button type="button" data-hud="lock" aria-label="开启或解除敌机锁定" title="锁定" aria-pressed="false" hidden><i class="glyph lockGlyph" aria-hidden="true"></i><span>锁定</span></button>
+          <button type="button" data-hud="nextTarget" aria-label="下一目标" title="下一目标" hidden><svg class="glyph nextTargetGlyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V5h4M13 5h4v4M3 15v4h4m6 0h4v-4m2-5 3 2-3 2M8 12h13"/></svg><span>下一目标</span></button>
+        </div>
+        <div id="meleeAltitudeControls" role="group" aria-label="观战镜头升降" hidden>
+          <button type="button" data-hold="Space" aria-label="按住上升镜头">上升</button>
+          <button type="button" data-hold="ShiftLeft" aria-label="按住下降镜头">下降</button>
         </div>
         <button id="crashRestart"><span class="restartFace"><i class="glyph restartGlyph" aria-hidden="true"></i><span class="recoverFlight">重新起飞</span><span class="recoverCourse">重试挑战</span></span></button>
         <section id="photoUI" hidden aria-label="拍照模式">
           <div class="photoHeader">
-            <div class="photoTitle"><button id="photoBack" aria-label="退出拍照模式" title="返回飞行">×</button><strong>拍照模式</strong></div>
+            <div class="photoTitle"><strong>拍照模式</strong></div>
             <small class="photoHelp">拖动环视 · 滚轮或双指缩放</small>
             <small id="photoStatus" role="status">场景已定格</small>
+            <button id="photoBack" aria-label="关闭拍照模式" title="关闭拍照模式">×</button>
           </div>
           <div class="photoDeck">
             <div class="photoSettings">
@@ -209,8 +291,11 @@
         ><button id="backModel">返回飞行</button>
       </div>
       <dialog id="navDialog" aria-labelledby="navTitle">
-        <form method="dialog"><button aria-label="关闭航区导航">×</button></form>
-        <h2 id="navTitle">航区导航</h2>
+        <div class="navHeader">
+          <button type="button" id="navBack" aria-controls="navMap" hidden>返回海图</button>
+          <h2 id="navTitle">航区导航</h2>
+          <form method="dialog"><button aria-label="关闭航区导航">×</button></form>
+        </div>
         <section id="navMap">
           <div class="chartFrame">
             <div id="chartField" class="chartField" role="group" aria-label="航区海图，正北朝上">
@@ -231,9 +316,13 @@
           </div>
         </section>
         <section id="challengeRoutes" hidden>
-          <p>沿箭头依次穿过六个金色目标环。漏环后可以绕回，打开海图、查看角色或暂停时停止计时。</p>
-          <div id="challengeChoices"></div>
-          <div class="navFoot"><button id="navBack" aria-controls="navMap">返回海图</button></div>
+          <div id="challengeChoices">
+            <fieldset id="lighthouseLevels"><legend>灯塔左转</legend>
+              <p>依次穿过六环。漏环后绕回，计时继续。</p>
+              <div id="lighthouseOptions"></div>
+            </fieldset>
+            <div id="otherChallengeChoices" role="group" aria-label="其他航线"></div>
+          </div>
         </section>
       </dialog>
       <dialog id="guide" class="guideManual" aria-labelledby="guideTitle">
@@ -257,7 +346,55 @@
           <button type="button" data-guide-scroll="1">向下翻阅</button>
         </div>
       </dialog>
+      <dialog id="tutorialDialog" class="guideManual" aria-labelledby="tutorialTitle">
+        <div class="guideHead">
+          <button id="duelLevelBack" type="button" hidden>返回教程</button>
+          <h2 id="tutorialTitle"><span id="tutorialTitleText">教程&amp;</span><button type="button" id="tutorialTrainingTrigger">训练</button></h2>
+          <form method="dialog"><button type="submit" class="guideClose" aria-label="关闭教程">×</button></form>
+          <p id="tutorialLoading" class="home-loading" role="status" hidden>正在准备飞行…</p>
+        </div>
+        <div class="guidePages">
+          <div id="tutorialLessons" class="tutorialLessons">
+            <button type="button" data-exercise="cross" autofocus>
+              <svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><use href="#icon-target-practice"></use></svg>
+              <span><strong>双目标锁定训练</strong><small>保持锁定交叉飞行的练习机，练习主动换敌。</small></span>
+            </button>
+            <button type="button" data-exercise="cover">
+              <svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><use href="#icon-lighthouse-practice"></use></svg>
+              <span><strong>灯塔遮挡训练</strong><small>跟踪灯塔旁的练习机，观察遮挡时的锁定变化。</small></span>
+            </button>
+            <button type="button" data-exercise="duel" aria-controls="duelDifficulty">
+              <svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><use href="#icon-duel-practice"></use></svg>
+              <span><strong>单人 1 对 1 练习赛</strong><small>在外海对阵教练机，可选三档难度。</small></span>
+            </button>
+            <button type="button" data-exercise="team-two" aria-controls="duelDifficulty">
+              <svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><use href="#icon-duel-practice"></use></svg>
+              <span><strong>人机 2 对 2 练习赛</strong><small>带一架僚机，对阵两架教练机。</small></span>
+            </button>
+            <button type="button" data-exercise="team-five" aria-controls="duelDifficulty">
+              <svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><use href="#icon-duel-practice"></use></svg>
+              <span><strong>人机 5 对 5 练习赛</strong><small>带四架僚机，加入十机编队对抗。</small></span>
+            </button>
+            <button type="button" data-exercise="runway" aria-controls="runwayChoices">
+              <svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><use href="#icon-runway-practice"></use></svg>
+              <span><strong>海风岛机场起降</strong><small>练习滑跑起飞、进近降落和完整起落航线。</small></span>
+            </button>
+          </div>
+          <section id="duelDifficulty" hidden>
+            <p id="duelRule"></p>
+            <div id="duelLevelOptions" class="duelLevelOptions" role="group" aria-label="教练机难度"></div>
+          </section>
+          <section id="runwayChoices" class="tutorialLessons" aria-label="机场起降训练" hidden></section>
+        </div>
+      </dialog>
     </main>
+    <dialog id="meleeEntry" aria-labelledby="meleeEntryTitle">
+      <form method="dialog"><button class="melee-entry-close" aria-label="关闭百机大战入口">×</button></form>
+      <h2 id="meleeEntryTitle">百机大战</h2>
+      <p>100 架 AI 分布在整张群岛地图。可以自由飞行观战，随时加入战斗。</p>
+      <button type="button" id="meleeEnter" autofocus>进入观战</button>
+      <p id="meleeLoading" class="home-loading" role="status" hidden>正在准备战场…</p>
+    </dialog>
     <section id="launchScreen" aria-label="游戏启动提示" hidden>
       <strong lang="en">DUDU AIR</strong>
       <p id="error" role="alert" hidden></p>

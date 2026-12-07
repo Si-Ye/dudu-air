@@ -1,0 +1,14 @@
+body.hasLockDrill :is(#joystick,#crashRestart,#modeBtn,#photoButton,#restartFlight,#model,#compass,#routeRead,.info,
+  #boost,#bail,#stuntToggle,#soloFlare,#gunFire,#missileFire) { display: none !important; }
+body.hasLockDrill #clubCombatControls { display: flex; gap: 8px; inset: auto var(--gutter) calc(var(--stage-safe-bottom) + 12px) auto; width: auto; height: auto; }
+body.hasLockDrill #clubCombatControls [data-hud] { position: static; min-width: 55px; min-height: 44px; }
+body.hasLockDrill #keyboardHints > :not(.lockTrainingHint),
+body.hasLockDrill #padHints > :not(.lockTrainingHint),
+body.hasLockDrill #touchHints > :not(.lockTrainingHint),
+body:not(.hasLockDrill) .lockTrainingHint { display: none; }
+@media (pointer: coarse) {
+  body.hasLockDrill #clubCombatControls > button.positionedTouch {
+    position: absolute; min-width: 44px; left: var(--touch-x); top: var(--touch-y);
+  }
+  body.hasLockDrill #clubCombatControls:not([hidden]) { inset: 0; }
+}

@@ -16,6 +16,11 @@ import { soloFlare } from '../club/flares.js';
 import { bindInputDeviceTracking, inputDeviceLabel, noteGamepadInput, noteGamepadUnavailable, onInputDevice } from './input-device.js';
 import { axisActions, axisValue, controllerActions, physicalButton, renderBindingLabels, setNumberedController } from './input-bindings.js';
 import { captureGamepadBinding, gamepadBindingPending } from './input-binding-capture.js';
+import { challenge } from '../state/challenge.js';
+import { lockPracticeActive, lockPracticePad } from './lock-practice.js';
+import { runwayActive, runwayDone } from './runway-training.js';
+import { navigateMenu, takeStartupPad } from './menu-gamepad.js';
+import { activeMelee } from '../club/air-melee-mode.js';
 function wheelInput(axes,pressed) {
   const wheel=$('stuntWheel'), acts=[...wheel.querySelectorAll('.act')];
   if(pressed(1)||pressed(3)){wheel.close();return;}
@@ -77,37 +82,11 @@ function updatePadHints(axes, newPress) {
 }
 
 function menuInput(panel, pressed) {
-  if (pressed(1) || pressed(8)) {
-    if (panel.tagName === 'DIALOG') { if(panel.dispatchEvent(new Event('cancel',{cancelable:true})))panel.close(); }
-    else if (uiState.photo) $('photoBack').click();
+  navigateMenu(panel, pressed, () => {
+    if (uiState.photo) $('photoBack').click();
     else if (inspecting) $('backModel').click();
     else $('toolsMenu').open = false;
-    return;
-  }
-  const options = [...panel.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),summary,a[href]')]
-    .filter(item => item.getClientRects().length && !item.closest('[inert]'));
-  if (!options.length) return;
-  const active = document.activeElement;
-  let index = options.indexOf(active);
-  const direction = Number(pressed(13) || pressed(15)) - Number(pressed(12) || pressed(14));
-  if (direction) {
-    if(active?.type==='range' && (pressed(14)||pressed(15))){
-      if(direction>0)active.stepUp();else active.stepDown();
-      active.dispatchEvent(new Event('input',{bubbles:true}));
-    } else if (active?.tagName === 'SELECT' && (pressed(14) || pressed(15))) {
-      active.selectedIndex = (active.selectedIndex + direction + active.length) % active.length;
-      active.dispatchEvent(new Event('change', {bubbles:true}));
-    } else {
-      index = index < 0 ? 0 : (index + direction + options.length) % options.length;
-      options[index].focus();
-    }
-  } else if (pressed(0)) {
-    const selected = options[Math.max(index, 0)];
-    if (selected.tagName === 'SELECT') {
-      selected.selectedIndex = (selected.selectedIndex + 1) % selected.length;
-      selected.dispatchEvent(new Event('change', {bubbles:true}));
-    } else selected.click();
-  }
+  });
 }
 
 function forgetPad() {
@@ -160,9 +139,10 @@ export function pollGamepad(dt) {
     (uiState.photo ? $('photoUI') : inspecting ? $('modelBar') : $('toolsMenu').open ? $('toolsMenu') : null);
   const context = panel?.id || (!flightState.playing ? 'paused' : airborne() ? 'flight' : flightState.mode);
   if (slot !== pad.index) {
+    const startup = takeStartupPad();
     slot = pad.index;
-    previous = buttons;
-    suppressed = buttons;
+    previous = startup?.index === slot ? startup.buttons : buttons;
+    suppressed = previous;
     hintAxes.forEach((_, i) => { hintAxes[i] = mappedAxes[i]; });
   }
   if (lastContext !== context) suppressed |= buttons & previous;
@@ -185,7 +165,29 @@ export function pollGamepad(dt) {
   }
   if (!panel && clubPad(pad,pressed,held,dt,axes))return;
   if (panel) { menuInput(panel, pressed); return; }
-  if(pressed(15)){soloFlare();return;}
+  const melee = activeMelee();
+  if (melee?.observing) { melee.gamepad(pressed, held, dt, axes); return; }
+  if (lockPracticeActive()) {
+    if (flightState.playing) lockPracticePad(pressed);
+    if (pressed(9)) actionKey('Space');
+    if (pressed(1)) actionKey('KeyC');
+    if (pressed(2)) actionKey('KeyF');
+    return;
+  }
+  if (runwayActive()) {
+    if (pressed(9)) return actionKey('Space');
+    if (pressed(1)) actionKey('KeyC');
+    if (pressed(2)) actionKey('KeyF');
+    if (pressed(0) && runwayDone()) return actionKey('KeyR');
+    if (flightState.playing) {
+      [padInput.x, padInput.y] = axes;
+      padInput.boost = held(6);
+      padInput.brake = held(14);
+      if (axes[2] || axes[3]) orbitBy(axes[2] * dt * 215, axes[3] * dt * 215);
+    }
+    return;
+  }
+  if (pressed(15)) soloFlare();
   if(pressed(6))rumble(45);
   if (pressed(9)) { actionKey('Space'); return; }
   if (!isImmersive() && pressed(8)) { $('regionShortcut').click(); return; }
@@ -196,7 +198,8 @@ export function pollGamepad(dt) {
     return;
   }
   if (!isImmersive() && pressed(13)) { actionKey('KeyP'); return; }
-  if (pressed(0) && !airborne()) { actionKey('KeyR'); return; }
+  if (pressed(0) && challenge.timed && ['complete','ended'].includes(challenge.status)) { actionKey('KeyR'); return; }
+  if (pressed(0) && (!airborne() || flightState.grounded)) { actionKey('KeyR'); return; }
   if (!flightState.playing) return;
   if (pressed(0)) { actionKey('KeyE'); return; }
   if (pressed(4) && airborne()) { actionKey('KeyG'); return; }
@@ -209,6 +212,7 @@ export function pollGamepad(dt) {
     if ((padInput.x || padInput.y) && flightState.mode !== 'manual') manualCam();
     padInput.boost = held(6);
     padInput.gun = held(7);
+    padInput.brake = held(14);
     if (pressed(5)) actionKey('KeyK');
   }
   const [, ,lookX,lookY]=axes;

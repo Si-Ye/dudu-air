@@ -7,6 +7,8 @@ import {
   worldDelta,
 } from '../world/regions.js';
 import { landforms } from '../world/terrain.js';
+import { AIRPORT } from '../club/shared/airport.js';
+import { OBSERVATORY_MEADOW } from '../club/shared/observatory.js';
 import { release } from './input-reset.js';
 const toolsMenu = $('toolsMenu');
 import { airborne, forward } from '../simulation/flight-context.js';
@@ -76,6 +78,7 @@ for (const island of landforms) {
 }
 
 const chartPins = [];
+const destinations = [...regions, AIRPORT, OBSERVATORY_MEADOW];
 for (const [axis,labels] of [['col','ABCDEFGH'],['row','123456']]) {
   for (const [index,label] of [...labels].entries()) {
     const mark = document.createElement('small');
@@ -87,8 +90,16 @@ for (const [axis,labels] of [['col','ABCDEFGH'],['row','123456']]) {
   }
 }
 
-regions.forEach((r, i) => {
+destinations.forEach((r, i) => {
   regionChoices.add(new Option(r.name, String(i)));
+  if (r === OBSERVATORY_MEADOW) {
+    const meadow = document.createElement('i');
+    meadow.className = 'chartMeadow';
+    meadow.setAttribute('aria-hidden', 'true');
+    chartPosition(meadow, r.x, r.z);
+    chart.append(meadow);
+    return;
+  }
   const pin = document.createElement('button');
   pin.className = 'chartPin';
   pin.append(document.createElement('span'));
@@ -101,13 +112,14 @@ regions.forEach((r, i) => {
 });
 
 function selectDestination(index) {
-  const region = regions[index];
+  const region = destinations[index];
   const distance = Math.hypot(
     worldDelta(region.x - chartOrigin.x, mapWidth),
     worldDelta(region.z - chartOrigin.z, mapDepth),
   );
   regionChoices.selectedIndex = index;
-  regionDistance.textContent = distance < routeArrivalRadius ? '已抵达' : (distance * kilometersPerUnit).toFixed(1) + ' km';
+  const range = distance < routeArrivalRadius ? '已抵达' : (distance * kilometersPerUnit).toFixed(1) + ' km';
+  regionDistance.textContent = region === OBSERVATORY_MEADOW ? range + ' · 接地方向 056° / 236°' : range;
   setRoute.textContent = index === navigationState.destination?.index ? '继续导航' : '开始导航';
   chartPins.forEach((pin, i) => pin.setAttribute('aria-pressed', String(i === index)));
 }
@@ -121,7 +133,7 @@ function updateNavigation(p, dt, closest) {
   else if (flightState.mode !== 'crashed') navHeading.set(0, 0, 1).applyQuaternion(rescue.quaternion);
   if (Math.hypot(navHeading.x,navHeading.z) > .02) heading = Math.atan2(navHeading.x,-navHeading.z);
   const { destination, arrived } = navigationState;
-  const target = destination ? regions[destination.index] : null;
+  const target = destination ? destinations[destination.index] : null;
   const dx = target ? worldDelta(target.x-p.x,mapWidth) : 0;
   const dz = target ? worldDelta(target.z-p.z,mapDepth) : 0;
   const dist = Math.hypot(dx,dz), targetAngle = Math.atan2(dx,-dz);
@@ -153,6 +165,7 @@ function updateNavigation(p, dt, closest) {
 function showChallengePage(show) {
   $('navMap').hidden = show;
   $('challengeRoutes').hidden = !show;
+  $('navBack').hidden = !show;
   $('navTitle').textContent = show ? '穿环挑战' : '航区导航';
   nav.querySelector('form button').setAttribute('aria-label', '关闭' + $('navTitle').textContent);
 }
@@ -191,7 +204,7 @@ function bindNavigation() {
   regionChoices.onchange = () => selectDestination(regionChoices.selectedIndex);
   setRoute.onclick = () => {
     if (clubActive()) return;
-    const index = regionChoices.selectedIndex, { x, z } = regions[index];
+    const index = regionChoices.selectedIndex, { x, z } = destinations[index];
     navigationState.destination = { x, z, index };
     navigationState.arrived = null;
     navTick = 0;

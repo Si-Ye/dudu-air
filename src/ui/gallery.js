@@ -345,7 +345,7 @@ function bindGallery() {
     </div>
     <div class="closetUtility"><button type="button" id="shuffleWardrobe">随机搭配</button><button type="button" id="resetWardrobe">恢复外观</button><button type="button" id="resetPilot">重置档案</button></div>
   </section>`;
-  bar.querySelector('.closetHead').append(back);
+  bar.querySelector('.closetIdentity').prepend(back);
   pose.value = '1';
   bar.querySelector('.closetView').prepend(pose);
   bar.querySelector('.closetView').title = guide.textContent;

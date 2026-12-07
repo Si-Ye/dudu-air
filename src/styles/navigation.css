@@ -45,6 +45,10 @@
   letter-spacing: -0.045em;
   line-height: 1.8;
 }
+#navDialog .navHeader { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+#navDialog .navHeader h2 { min-width: 0; margin: 0; }
+#navDialog .navHeader form { float: none; flex: none; margin: 0 0 0 auto; }
+#navDialog .navHeader #navBack { flex: none; white-space: nowrap; }
 #guide dl {
   gap: 0;
   margin: 0;
@@ -135,6 +139,7 @@
   z-index: 1;
 }
 #navDialog #chartField .chartPin { background: transparent; border: 0; }
+.chartMeadow { position:absolute; width:7px; height:7px; transform:translate(-50%,-50%) rotate(45deg); background:#52633f; border:1px solid #fff3c9; pointer-events:none; }
 .chartPin span {
   background: #30534f;
   display: block;

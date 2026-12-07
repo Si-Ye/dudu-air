@@ -142,7 +142,7 @@ function buildSettings() {
   panel.className = 'clubPrefs';
   panel.setAttribute('aria-labelledby', 'settingsTitle');
   panel.innerHTML = `<form method="dialog" class="settingsHeader">
-    <h2 id="settingsTitle">设置</h2><div class="settingsHeadTools"><p id="settingsDevice"></p><button aria-label="关闭设置" class="settingsBack" autofocus><i aria-hidden="true"></i>返回</button></div>
+    <button class="settingsBack" autofocus><i aria-hidden="true"></i>返回</button><h2 id="settingsTitle">设置</h2><p id="settingsDevice"></p>
   </form>
   <nav class="settingsTabs" role="tablist" aria-orientation="vertical" aria-label="设置分类"></nav>
   <div class="settingsGroups">

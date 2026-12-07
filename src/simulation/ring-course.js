@@ -40,18 +40,32 @@ class RingCourse {
     this.elapsed = 0;
     this.gates = [];
     this.reason = '';
+    this.splits = [];
+    this.practice = false;
+    this.timed = false;
   }
-  start(gates) {
+  start(gates, { timed = false } = {}) {
     this.gates = gates;
     this.status = gates.length ? 'active' : 'complete';
     this.index = 0;
     this.elapsed = 0;
     this.reason = '';
+    this.splits = [];
+    this.practice = false;
+    this.timed = timed;
   }
   end(reason) {
     if (this.status !== 'active') return;
     this.status = 'ended';
     this.reason = reason;
+  }
+  resumeCheckpoint() {
+    if (!this.index || this.index >= this.gates.length || this.status === 'idle') return false;
+    this.elapsed = this.splits.at(-1);
+    this.status = 'active';
+    this.reason = '';
+    this.practice = true;
+    return true;
   }
   update(from, to, dt) {
     if (this.status !== 'active') return;
@@ -61,6 +75,7 @@ class RingCourse {
       if (hit === null) break;
       t = hit;
       this.index++;
+      this.splits.push(this.elapsed + t * dt);
     }
     if (this.index === this.gates.length) {
       this.elapsed += t * dt;

@@ -1,0 +1,14 @@
+#navDialog #challengeChoices { grid-template-columns: minmax(0, 1fr); }
+#lighthouseLevels { min-width: 0; margin: 0; border: 1px solid var(--theme-border); border-radius: 8px; padding: 8px 10px 10px; }
+#lighthouseLevels legend { padding: 0 6px; font-weight: 680; }
+#lighthouseLevels p { margin: 2px 0 9px; }
+#lighthouseOptions, #otherChallengeChoices { display: grid; gap: 7px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#otherChallengeChoices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#navDialog #lighthouseOptions button { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 7px 9px; }
+#lighthouseOptions b { font-size: 1rem; }
+#lighthouseOptions small { color: var(--theme-selected); font-weight: 650; }
+@media (max-width: 545px) {
+  #lighthouseOptions { grid-template-columns: minmax(0, 1fr); }
+  #navDialog #lighthouseOptions button { grid-template-columns: 3.5em 1fr; align-items: baseline; column-gap: 7px; }
+  #lighthouseOptions small { grid-column: 2; }
+}

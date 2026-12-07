@@ -28,6 +28,7 @@ try {
   await page.goto(server.resolvedUrls.local[0]);
   await page.evaluate(() => window.framesAt60(2));
   if (await page.locator('#pilotNameDialog[open]').count()) await page.locator('#pilotNameSkip').click();
+  await page.locator('#clubHome:modal [data-route="solo"]').tap();
   const result = await page.evaluate(async () => {
     const { scene } = await import('/src/core/renderer.js');
     const { rig, weaponStations } = await import('/src/models/aircraft.js');

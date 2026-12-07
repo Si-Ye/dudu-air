@@ -20,6 +20,16 @@ const acts = [...document.querySelectorAll('.act')],
   guide = $('guide'),
   camLabels = ['伴飞视角', '角色特写', '航展全景', '机尾追踪', '第一人称'];
 
+export function paintGearStatus(gear, deploying, show = true) {
+  const readout = $('flightGearStatus');
+  const label = !show || gear <= .015 && !deploying ? '' : gear >= .96 ? '起落架放下'
+    : deploying ? '起落架放下中' : '起落架收起中';
+  if (readout.textContent !== label) {
+    readout.textContent = label;
+    readout.hidden = !label;
+  }
+}
+
 function refresh() {
   document.body.classList.toggle('crashed', flightState.mode === 'crashed');
   stickPad.setAttribute(
@@ -27,6 +37,7 @@ function refresh() {
     String(!flightState.playing || flightState.mode === 'crashed'),
   );
   const fly = airborne(),
+    wheels = fly && flightState.grounded,
     chuteOpened = flightState.mode === 'chute',
     landed = flightState.mode === 'landed';
   $('stickTop').textContent = fly ? '低头' : '前';
@@ -40,12 +51,13 @@ function refresh() {
   pilot.visible = !fp;
   document.body.classList.toggle('activeFlight', flightState.mode !== 'auto');
   document.body.classList.toggle('paused', !flightState.playing);
+  const lockDrill = document.body.classList.contains('hasLockDrill');
   $('status').textContent = !flightState.playing
     ? '已暂停'
     : {
         auto: '自动航展',
         autopilot: '自动驾驶',
-        manual: '手动驾驶',
+        manual: lockDrill ? '固定观察位' : '手动驾驶',
         stunt: '特技执行中',
         jump: '离机中',
         chute: '降落伞滑翔',
@@ -56,7 +68,8 @@ function refresh() {
     flightState.mode === 'auto' || flightState.mode === 'stunt'
       ? names[flightState.act]
       : {
-          manual: challenge.status === 'active' ? '穿环挑战' : '自由飞行',
+          manual: lockDrill ? '锁定训练'
+            : challenge.status === 'active' ? '穿环挑战' : '自由飞行',
           autopilot: '巡航',
           jump: '肥嘟嘟已离机',
           chute: '自动开伞',
@@ -82,23 +95,28 @@ function refresh() {
   modeButton.title = `${modeAction}（${keyLabel('KeyG')}）`;
   modeButton.setAttribute('aria-keyshortcuts', ariaKeyLabel('KeyG'));
   modeButton.setAttribute('aria-label', modeAction);
-  modeButton.disabled = !fly || !flightState.playing;
+  modeButton.disabled = !fly || wheels || !flightState.playing;
   document.body.classList.toggle('offPlane', !fly);
-  $('bail').hidden = !fly;
-  $('bail').disabled = !fly || !flightState.playing;
-  $('restartFlight').title = fly ? '回港重新起飞' : '就地重新起飞';
+  document.body.classList.toggle('onWheels', wheels);
+  $('bail').hidden = !fly || wheels;
+  $('bail').disabled = !fly || wheels || !flightState.playing;
+  $('restartFlight').title = '回海风岛机库';
   $('restartFlight').setAttribute('aria-label', $('restartFlight').title);
-  $('rescueKey').textContent = keyLabel(fly ? 'KeyE' : 'KeyR');
-  $('rescueHint').textContent = fly ? '跳伞'
+  $('rescueKey').textContent = keyLabel(fly && !wheels ? 'KeyE' : 'KeyR');
+  $('rescueHint').textContent = fly && !wheels ? '跳伞'
     : flightState.mode === 'crashed' && challenge.status !== 'idle' ? '重试挑战' : '重飞';
   $('padRescueHint').textContent = $('rescueHint').textContent;
   $('padMoveHint').textContent = fly ? '驾驶' : landed ? (rescueState.landWater ? '划行' : '步行') : '控伞';
   $('touchMoveHint').textContent = `拖动摇杆${$('padMoveHint').textContent}`;
   $('padPauseHint').textContent = flightState.playing ? '暂停' : '继续';
   $('pitchHint').textContent = fly ? '俯仰' : '前后';
-  $('rollHint').textContent = fly ? '滚转' : '左右';
+  $('rollHint').textContent = wheels ? '前轮转向' : fly ? '滚转' : '左右';
+  if (wheels && flightState.playing) {
+    $('status').textContent = '地面驾驶';
+    $('hint').textContent = '沿黄线滑行 · 对正跑道后抬轮';
+  }
   $('boost').disabled = !fly || !flightState.playing;
-  const stuntsDisabled = !fly || !flightState.playing || (!clubActive() && flightState.mode === 'autopilot');
+  const stuntsDisabled = !fly || wheels || !flightState.playing || (!clubActive() && flightState.mode === 'autopilot');
   $('stuntToggle').disabled = stuntsDisabled;
   $('stuntToggle').title = '特技轮盘 · ' + stuntLabel();
   $('gunFire').disabled = !fly || !flightState.playing;
@@ -151,7 +169,7 @@ function gauges() {
   drawCockpitInstruments(
     Math.round(flightState.actualSpeed * 28.8),
     Math.round(Math.max(0, y) * 8),
-    Math.round(Math.max(0, y - groundAt(x, z)) * 8),
+    flightState.grounded ? 0 : Math.round(Math.max(0, y - groundAt(x, z)) * 8),
     Math.round(velocity.y * 8),
     heading,
     bank,

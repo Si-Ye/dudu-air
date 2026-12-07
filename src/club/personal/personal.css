@@ -93,6 +93,8 @@ body #modelBar[data-wardrobe][hidden], #modelBar[data-wardrobe] [hidden] { displ
 }
 #modelBar .closetIdentity, #modelBar .closetCommit { justify-content: space-between; padding: 10px 14px; background: var(--theme-surface); }
 #modelBar .closetIdentity { border-radius: 11px 11px 0 0; }
+#modelBar .closetIdentity > div { margin-inline-end: auto; }
+#modelBar .closetIdentity > button { flex: none; }
 #modelBar .closetCommit { border-top: 1px solid var(--line); border-radius: 0 0 11px 11px; }
 #modelBar .closetIdentity > div, #modelBar .closetCommit > div { display: grid; gap: 2px; min-width: 0; }
 #modelBar .closetIdentity small, #modelBar .closetCommit small, #modelBar #closetCount {

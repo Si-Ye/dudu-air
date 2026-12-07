@@ -23,6 +23,7 @@ run.update([-5,50,0],[25,50,0],1);
 assert.equal(run.index,3,'several ordered gates in one step');
 assert.equal(run.status,'complete');
 assert.ok(Math.abs(run.elapsed - 25/30) < 1e-8);
+assert.deepEqual(run.splits, [5/30, 15/30, 25/30], 'split timestamps use the swept intersections');
 run.update([-5,50,0],[25,50,0],1);
 assert.equal(run.index,3,'completed course cannot count twice');
 run.start([gate(),gate(10)]);
@@ -59,3 +60,23 @@ for (const { center: [x,y,z], radius = 0 } of [observatory.start, ...observatory
   assert.ok(y - radius - terrainHeight(x, z) > 8, 'the observatory route clears the terrain');
 }
 console.log('PASS swept/rim/reverse/sideways/tilted/ordered/seam scoring, lifecycle and five distinct courses');
+
+const { lighthouseCourses } = challengeState;
+assert.deepEqual(lighthouseCourses?.map(course => course.level), ['novice', 'club', 'ace']);
+assert.ok(lighthouseCourses[0].gates[0].radius > lighthouseCourses[1].gates[0].radius);
+assert.ok(lighthouseCourses[1].gates[0].radius > lighthouseCourses[2].gates[0].radius);
+assert.equal(lighthouseCourses[0].previewCount, 2);
+assert.equal(lighthouseCourses[0].checkpoints, true);
+assert.ok(lighthouseCourses.slice(1).every(course => !course.checkpoints));
+run.start([gate(), gate(10)]);
+assert.equal(run.resumeCheckpoint(), false, 'no checkpoint before the first pass');
+run.update([-5,50,0],[5,50,0],2);
+run.end('碰撞');
+assert.equal(run.resumeCheckpoint(), true);
+assert.equal(run.status, 'active');
+assert.equal(run.index, 1);
+assert.equal(run.elapsed, 1, 'discard the incomplete segment');
+assert.equal(run.practice, true);
+run.update([5,50,0],[15,50,0],2);
+assert.equal(run.status, 'complete');
+assert.deepEqual(run.splits, [1, 2]);

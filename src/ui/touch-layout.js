@@ -9,7 +9,8 @@ const orientation = frame => frame.width >= frame.height ? 'landscape' : 'portra
 function stageFrame() {
   const css = getComputedStyle(safe);
   const inset = side => parseFloat(css['padding'+side]) || 0;
-  return { width:stage.clientWidth, height:stage.clientHeight, left:inset('Left'), right:inset('Right'), top:inset('Top'), bottom:inset('Bottom') };
+  return { width:stage.clientWidth, height:stage.clientHeight, left:inset('Left'), right:inset('Right'),
+    top:inset('Top'), bottom:inset('Bottom'), controls:controlLayout() };
 }
 function position(node, geometry) {
   const { x, y, diameter, opacity } = geometry;
@@ -24,7 +25,8 @@ export function bindTouchLayout() {
   safe.className = 'touchInsets';
   stage.append(safe);
   for (const key of Object.keys(touchKeys)) {
-    const selector = key === 'soloFlare' ? '#soloFlare,[data-hud="flare"]' : key === 'lock' ? '[data-hud="lock"]' : '#'+key;
+    const selector = key === 'soloFlare' ? '#soloFlare,[data-hud="flare"]'
+      : ['lock','nextTarget'].includes(key) ? `[data-hud="${key}"]` : '#' + key;
     const elements = [...stage.querySelectorAll(selector)];
     nodes.set(key,elements);
     for (const node of elements) node.classList.add('positionedTouch');
@@ -35,8 +37,12 @@ export function bindTouchLayout() {
     if (!frame.width || !frame.height) return;
     const settings = getPilotProfile().touchLayouts[orientation(frame)];
     for (const [key,elements] of nodes) {
-      const geometry = layoutGeometry(key, settings[key], frame);
-      for (const node of elements) position(node,geometry);
+      const record = settings[key];
+      const geometry = layoutGeometry(key, record, frame);
+      for (const node of elements) {
+        position(node,geometry);
+        node.toggleAttribute('data-touch-custom', Boolean(record));
+      }
     }
     refreshEditor?.();
   }
@@ -45,8 +51,21 @@ export function bindTouchLayout() {
   resize.observe(safe, { box:'border-box' });
   document.addEventListener('dudu-orientation-change',sync);
   coarse.addEventListener('change', sync);
+  let layout = '';
+  const mode = new MutationObserver(() => {
+    const next = controlLayout();
+    if (layout === next) return;
+    layout = next;
+    sync();
+  });
+  mode.observe(document.body, { attributes:true, attributeFilter:['class'] });
   subscribePilotProfile(sync);
   sync();
+}
+
+function controlLayout() {
+  const classes = document.body.classList;
+  return classes.contains('hasLockDrill') ? 'lock' : classes.contains('club-active') ? 'combat' : 'solo';
 }
 
 export function openTouchLayout(onSave) {
@@ -59,7 +78,7 @@ export function openTouchLayout(onSave) {
   editor = dialog;
   dialog.id = 'touchEditor';
   dialog.setAttribute('aria-labelledby','touchTitle');
-  dialog.innerHTML = `<header><h2 id="touchTitle">触控布局</h2><select aria-label="编辑方向"><option value="portrait">竖屏</option><option value="landscape">横屏</option></select><div><button type="button" data-edit="cancel">取消</button><button type="button" data-edit="save">保存</button></div></header>
+  dialog.innerHTML = `<header><h2 id="touchTitle">触控布局</h2><select aria-label="编辑方向"><option value="portrait">竖屏</option><option value="landscape">横屏</option></select><div><button type="button" data-edit="save">保存</button><button type="button" data-edit="cancel" aria-label="关闭触控布局" title="关闭触控布局">×</button></div></header>
     <div class="layoutViewport"><div class="layoutBoard" aria-label="飞行按键位置"><i class="layoutHorizon" aria-hidden="true"></i></div></div>
     <section class="layoutInspector"><select aria-label="选择按键"></select>
     <label>大小 <input type="range" min="70" max="160" step="5" data-edit="scale"><output></output></label>
@@ -122,13 +141,16 @@ export function openTouchLayout(onSave) {
   function draw() {
     const actual = stageFrame();
     if (orientation(actual) !== deviceOrientation) { current=deviceOrientation=orientation(actual); drag=null; }
-    frame = current === deviceOrientation ? actual : { width:actual.height, height:actual.width,
+    frame = current === deviceOrientation ? actual : { ...actual, width:actual.height, height:actual.width,
       top:actual.right, right:actual.bottom, bottom:actual.left, left:actual.top };
     zoom = Math.min(viewport.clientWidth/frame.width,viewport.clientHeight/frame.height);
     board.style.width=frame.width+'px';board.style.height=frame.height+'px';
     board.style.transform='translate(-50%,-50%) scale('+zoom+')';
     device.value=current;picker.value=selected;
     for (const [key,button] of buttons) {
+      const forLock = key === 'lock' || key === 'nextTarget';
+      const inLayout = frame.controls === 'lock' ? forLock : frame.controls === 'combat' || !forLock;
+      button.hidden = !inLayout && key !== selected;
       position(button,layoutGeometry(key,draft[current][key],frame));
       button.setAttribute('aria-pressed',String(key===selected));
     }

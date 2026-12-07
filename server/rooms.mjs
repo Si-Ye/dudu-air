@@ -11,6 +11,11 @@ const freshCode = () => [...Array(6)].map(() => codeChars[randomInt(codeChars.le
 const teamCount = (room, team) => [...room.members.values()].filter(member => member.team === team).length;
 const smallerTeam = room => teamCount(room, 'red') <= teamCount(room, 'blue') ? 'red' : 'blue';
 
+function canJoinRound(room) {
+  return room.phase === 'waiting' || room.settings.allowLateJoin && (room.phase === 'countdown' ||
+    room.phase === 'playing' && (!room.match.teamMatch || room.match.stats.size < MAX_ROUND_ROSTER));
+}
+
 function roomForMember(common, member) {
   const pendingResult = member.pendingResult ?? null;
   // Older V13 clients still need their result and original Return button.
@@ -47,7 +52,8 @@ export class Rooms {
 
   roomSummary(room) {
     return { id: room.id, name: room.name, settings: { ...room.settings }, phase: room.phase,
-      count: room.members.size, capacity: room.settings.capacity };
+      count: room.members.size, capacity: room.settings.capacity,
+      joinable: room.members.size < room.settings.capacity && canJoinRound(room) };
   }
 
   roomView(room) {
@@ -109,12 +115,15 @@ export class Rooms {
   addMember(client, room, profile, now, requestId) {
     const id = randomUUID();
     const member = { ...profile, id, name: distinctName(room, profile.name),
-      team: room.settings.mode === 'team' ? smallerTeam(room) : null, ready: false, ping: null };
+      team: room.settings.mode === 'team' ? smallerTeam(room) : null, ready: room.phase === 'countdown', ping: null };
     room.members.set(id, member);
     this.assignClient(client, room, member);
     room.hostId ??= id;
     if (room.phase === 'playing') room.match.add(member, now);
     this.memberJoined(client, room, member, now, requestId);
+    if (room.phase === 'countdown' || room.phase === 'playing') {
+      this.event(room, 'pilot-joined', { playerId: id, name: member.name, team: member.team }, now);
+    }
   }
 
   lookup(id) {
@@ -188,11 +197,7 @@ export class Rooms {
         'bad-password', 'The password is incorrect.');
     }
     requireValue(room.members.size < room.settings.capacity, 'room-full', 'The room is full.');
-    requireValue(room.phase !== 'countdown' && room.phase !== 'results', 'match-in-progress', 'Join after the current round.');
-    if (room.phase === 'playing' && room.settings.mode === 'team') {
-      requireValue(room.match.stats.size < MAX_ROUND_ROSTER && teamCount(room, 'red') !== teamCount(room, 'blue'),
-        'match-in-progress', 'Join after the current round when there is an open team slot.');
-    }
+    requireValue(canJoinRound(room), 'match-in-progress', 'Join after the current round.');
     return this.addMember(client, room, validateProfile(data.profile), now, requestId);
   }
 

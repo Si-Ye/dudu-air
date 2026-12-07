@@ -1,6 +1,7 @@
 import { normalizeAppearance, normalizeLiveryId, normalizePilotName } from '../src/club/personal/catalog.js';
 import { NEUTRAL_INPUT } from '../src/club/shared/flight.js';
-import { PROTOCOL_VERSION, ROOM_CODE, WORLD_VERSION } from '../src/club/shared/protocol.js';
+import { MAX_ROOM_CAPACITY, PROTOCOL_VERSION, ROOM_CODE, WORLD_VERSION } from '../src/club/shared/protocol.js';
+import { TEAM_WEAPON_CAPACITY } from '../src/club/shared/weapons.js';
 import { ZONES } from '../src/club/shared/world.js';
 
 export class RequestError extends Error {
@@ -18,7 +19,7 @@ const fieldsByType = Object.fromEntries(Object.entries({
   list: [], create: ['name', 'profile', 'settings', 'worldVersion'], join: ['roomId', 'profile', 'password', 'worldVersion'],
   resume: ['roomId', 'token', 'worldVersion'], ready: ['ready'], team: ['team'], update: ['settings'],
   kick: ['playerId'], transfer: ['playerId'], start: [], return: ['roundId'], leave: [],
-  input: ['seq', ...Object.keys(NEUTRAL_INPUT)], ping: ['time', 'rtt'],
+  input: ['seq', 'nextTarget', ...Object.keys(NEUTRAL_INPUT)], ping: ['time', 'rtt'],
 }).map(([type, fields]) => [type, new Set(['v', 'type', 'requestId', ...fields])]));
 
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -71,12 +72,18 @@ function validateInput(data) {
   for (const axis of ['roll', 'pitch', 'yaw']) {
     requireValue(data[axis] === undefined || boundedNumber(data[axis], -1, 1), 'invalid-message', 'Input axis out of range.');
   }
-  for (const action of ['boost', 'gun', 'missile', 'flare', 'lock']) {
+  for (const action of ['boost', 'brake', 'gun', 'lock', 'nextTarget']) {
     requireValue(data[action] === undefined || typeof data[action] === 'boolean', 'invalid-message', 'Invalid action.');
+  }
+  for (const [action, max] of Object.entries(TEAM_WEAPON_CAPACITY)) {
+    const value = data[action];
+    requireValue(value === undefined || typeof value === 'boolean' || boundedInteger(value, 0, max),
+      'invalid-message', 'Invalid weapon input.');
   }
   requireValue(data.stunt === undefined || data.stunt === null || boundedInteger(data.stunt, 0, 5), 'invalid-message', 'Unknown stunt.');
   const input = {};
   for (const [key, fallback] of inputDefaults) input[key] = data[key] ?? fallback;
+  if (data.nextTarget) input.nextTarget = true;
   return { ...data, input };
 }
 
@@ -101,7 +108,7 @@ export function roomName(value) {
 }
 
 const defaults = Object.freeze({
-  private: false, capacity: 8, mode: 'team', zone: 'coast', duration: 600, killTarget: 20, showWeapons: true,
+  private: false, capacity: 8, mode: 'team', zone: 'coast', duration: 600, killTarget: 20, showWeapons: true, allowLateJoin: false,
 });
 
 export function validateSettings(value = {}, current = defaults, hasPassword = false) {
@@ -110,8 +117,8 @@ export function validateSettings(value = {}, current = defaults, hasPassword = f
   requireValue(password === undefined || safeText(password, 64), 'invalid-settings', 'Invalid password format.');
   const settings = { ...current, ...incoming };
   requireValue(
-    typeof settings.private === 'boolean' && typeof settings.showWeapons === 'boolean' &&
-    boundedInteger(settings.capacity, 2, 8) && (settings.duration === 0 || boundedInteger(settings.duration, 60, 1800)) &&
+    typeof settings.private === 'boolean' && typeof settings.showWeapons === 'boolean' && typeof settings.allowLateJoin === 'boolean' &&
+    boundedInteger(settings.capacity, 2, MAX_ROOM_CAPACITY) && (settings.duration === 0 || boundedInteger(settings.duration, 60, 1800)) &&
     boundedInteger(settings.killTarget, 1, 100) && ['team', 'free'].includes(settings.mode) &&
     typeof settings.zone === 'string' && Object.hasOwn(ZONES, settings.zone),
   'invalid-settings', 'Room capacity, mode, zone or match limits are invalid.');

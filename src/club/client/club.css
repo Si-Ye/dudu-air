@@ -21,13 +21,16 @@
 .club-panel-head {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--theme-border);
 }
 .club-panel-head p { margin: 0 0 3px; color: var(--theme-muted); font-size: 0.75rem; font-weight: 750; letter-spacing: .09em; }
 .club-panel-head h2 { margin: 0; font-size: calc(clamp(21px, 4.3vw, 30px) * var(--ui-text-scale,1)); line-height: 1.1; font-weight: 820; }
+.club-panel-titles { flex: 1; min-width: 0; }
+#clubPanel #clubPanelBack { flex: none; min-height: 44px; white-space: nowrap; }
+#clubPanel #clubPanelClose { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 1.375rem; }
 #clubPanelBody > * + * { margin-top: 12px; }
 #clubPanelBody > :first-child { margin-top: 14px; }
 #clubMatchInput p { margin: 0; }
@@ -139,6 +142,7 @@ body.club-active:not([data-club-phase="playing"]) .flightHint,
 body:not(.club-active) #clubInputHints,
 body.club-active #controlHints > :not(#clubInputHints),
 body.club-active.club-no-weapons :is(#gunFire,#missileFire),
+body.club-active.club-combat #clubCombatControls #stuntToggle,
 body.club-active.club-dead :is(#stuntToggle,#gunFire,#missileFire,#boost,#joystick) { display: none !important; }
 
 #clubCombatControls > [hidden] { display: none !important; }
@@ -149,9 +153,12 @@ body.club-active #clubCombatControls {
   height: auto;
   display: grid;
   grid-template-columns: repeat(2, 55px);
-  grid-template-areas: "flare lock" "stunt missile" "gun boost";
+  grid-template-areas: "flare lock" "brake missile" "gun boost";
   gap: 7px;
   z-index: 6;
+}
+body.club-active:not(.club-combat) #clubCombatControls {
+  grid-template-areas: "stunt flare" "brake missile" "gun boost";
 }
 body.club-active #clubCombatControls > button {
   position: relative;
@@ -169,6 +176,7 @@ body.club-active #clubCombatControls > button {
 body.club-active #clubCombatControls #gunFire { grid-area: gun; }
 body.club-active #clubCombatControls #boost { grid-area: boost; }
 body.club-active #clubCombatControls #missileFire { grid-area: missile; }
+body.club-active #clubCombatControls #runwayBrake { grid-area: brake; }
 body.club-active #clubCombatControls #stuntToggle { grid-area: stunt; }
 #clubCombatControls [data-hud="flare"] { grid-area: flare; }
 #clubCombatControls [data-hud="lock"] { grid-area: lock; }
@@ -278,6 +286,8 @@ body.immersive .club-hud-ribbon { top: calc(10px + var(--stage-safe-top)); }
   list-style: none;
 }
 #clubKillFeed li { max-width: min(38vw, 240px); overflow-wrap: anywhere; background: var(--club-ui); border-radius: 5px; padding: 4px 5px; }
+#clubKillFeed li[data-tone="system"] { border-right: 2px solid #9be6ed; color: #d5f5f8; }
+.club-join-notice { padding-inline-start: 8px; border-inline-start: 2px solid var(--theme-focus); }
 .club-spectator {
   position: absolute;
   left: 50%;

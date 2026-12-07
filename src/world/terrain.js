@@ -6,8 +6,11 @@ import { skyShader, skyUniforms } from './daylight-sky.js';
 import { createSea } from './water.js';
 import { clamp } from '../core/math.js';
 import { createIslandSurface, ISLAND_SPECS } from '../club/shared/terrain.js';
+import { AIRPORT } from '../club/shared/airport.js';
+import { meadowDistance } from '../club/shared/observatory.js';
 import { terrainMaterial } from './materials.js';
 import { addTrees } from './trees.js';
+import { makeAirport } from './airport.js';
 
 // Coastal terrain, water and clouds are procedurally built in world space.
 scene.fog = new T.FogExp2(0xc8e1dd, 0.0031);
@@ -83,10 +86,13 @@ const buildingPlots = [
   [546.6, -91.8, 554.6, -86.8],
   [-352.1, 15.0, -347.0, 20.3], [-340.8, 14, -334.8, 23.6],
   [-711, -383, -618, -322], [-674, -323, -643, -272],
+  [AIRPORT.x - 140, AIRPORT.z - 14, AIRPORT.x + 140, AIRPORT.z + 13],
+  [AIRPORT.x - 120, AIRPORT.z + 8, AIRPORT.x + 120, AIRPORT.z + 25],
+  [AIRPORT.x - 58, AIRPORT.z + 22, AIRPORT.x + 59, AIRPORT.z + 56],
 ];
 
 function clearOfBuildings(x, z, margin = 0) {
-  return !buildingPlots.some(([left, back, right, front]) =>
+  return meadowDistance(x, z) > margin + 2 && !buildingPlots.some(([left, back, right, front]) =>
     x >= left - margin && x <= right + margin && z >= back - margin && z <= front + margin);
 }
 
@@ -250,6 +256,7 @@ function makeIsland(x, z, rx, rz, h, biome, seed) {
   scatterRocks(root, rocks.filter(([xx, , zz]) => clearOfBuildings(x + xx, z + zz)));
   addTrees(root, treeSpecies[biome], trees.filter(([xx, , zz, scale]) =>
     clearOfBuildings(x + xx, z + zz, .44 * scale)));
+  if (seed === AIRPORT.seed) root.userData.updateAirport = makeAirport(root);
   landforms.push(root);
   return root;
 }

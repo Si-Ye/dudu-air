@@ -5,13 +5,6 @@ import { regions } from '../world/regions.js';
 // Each list starts with the launch point. The following six are gate centers.
 const layouts = [
   {
-    name: '灯塔左转',
-    points: [
-      [-108, 41, 59], [-82, 41, 52], [-48, 43, 40], [-18, 49, 23],
-      [7, 56, 0], [24, 55, -30], [35, 48, -61],
-    ],
-  },
-  {
     name: '环礁 S 弯',
     points: [
       [114, 46, 50], [90, 43, 42], [57, 34, 26], [28, 27, 4],
@@ -51,18 +44,38 @@ function direction(from, to) {
 }
 
 const gateRadius = 8.8;
-const courses = layouts.map(({ name, points }, i) => {
-  const { x, z } = regions[i];
+function authorCourse({ name, points, ...options }, region, radius = gateRadius) {
+  const { x, z } = regions[region];
   const centers = points.map(([dx, y, dz]) => [x + dx, y, z + dz]);
   const legs = centers.slice(1).map((center, i) => direction(centers[i], center));
   const gates = centers.slice(1).map((center, i) => {
     const incoming = legs[i];
     const outgoing = legs[i + 1] ?? incoming;
     const normal = unit(incoming.map((component, axis) => component + outgoing[axis]));
-    return { center, normal, radius: gateRadius };
+    return { center, normal, radius };
   });
-  return { name, start: { center: centers[0], normal: legs[0] }, gates };
-});
+  return { name, start: { center: centers[0], normal: legs[0] }, gates, ...options };
+}
+
+const lighthouseRulesVersion = 2;
+const lighthouseTimeLimit = 180;
+const lighthouseName = '灯塔左转';
+const lighthouseCourses = [
+  { level: 'novice', label: '见习', detail: '宽环缓弯，可从检查点练习',
+    radius: 13, previewCount: 2, checkpoints: true,
+    points: [[-132, 43, 68], [-102, 43, 61], [-65, 45, 48], [-30, 50, 29],
+      [2, 55, 7], [30, 56, -19], [50, 52, -49]] },
+  { level: 'club', label: '俱乐部', detail: '连续弯与高低变化，每环对照个人最佳',
+    radius: 9.3, previewCount: 1,
+    points: [[-202, 43, 41], [-165, 46, 36], [-119, 55, 19], [-80, 45, -17],
+      [-50, 34, -64], [-9, 46, -102], [36, 56, -124]] },
+  { level: 'ace', label: '王牌', detail: '灯塔旁连续反向弯，固定起飞与风场',
+    radius: 6.6, previewCount: 0,
+    points: [[-208, 41, 93], [-167, 45, 83], [-116, 58, 32], [-88, 44, -26],
+      [-36, 34, -60], [21, 52, -73], [68, 61, -117]] },
+].map(({ radius, ...layout }) => authorCourse({ name: lighthouseName, ...layout, rulesVersion: lighthouseRulesVersion }, 0, radius));
+
+const courses = [lighthouseCourses[0], ...layouts.map((layout, i) => authorCourse(layout, i + 1))];
 
 const challenge = new RingCourse();
-export { challenge, courses, gateRadius };
+export { challenge, courses, direction, gateRadius, lighthouseCourses, lighthouseTimeLimit };

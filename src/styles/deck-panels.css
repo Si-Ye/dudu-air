@@ -3,19 +3,19 @@
   color:var(--theme-text); background:var(--theme-surface); border:1px solid var(--theme-border);
   border-radius:var(--ui-panel-radius); font-family:var(--deck-font); box-shadow:var(--ui-paper-edge);
 }
-:is(#clubAbout,#navDialog,#guide,.pilotDialog,#clubPanel)::backdrop { background:#040608b8; backdrop-filter:blur(4px); }
-:is(#clubSettings,#clubAbout,#navDialog,#guide,.pilotDialog,#clubPanel) h2 {
+:is(#clubAbout,#navDialog,#guide,#tutorialDialog,.pilotDialog,#clubPanel)::backdrop { background:#040608b8; backdrop-filter:blur(4px); }
+:is(#clubSettings,#clubAbout,#navDialog,#guide,#tutorialDialog,.pilotDialog,#clubPanel) h2 {
   font-family:var(--deck-font); font-size:calc(clamp(22px,3.5vw,33px) * var(--ui-text-scale,1)); font-weight:580; letter-spacing:-.045em; line-height:1.15;
 }
 :is(#clubSettings,#clubAbout,#navDialog,#guide,.pilotDialog,#clubPanel) :is(h3,legend) {
   font-weight:560; letter-spacing:-.015em; color:var(--theme-text);
 }
-:is(#clubSettings,#clubAbout,#navDialog,#guide,.pilotDialog,#clubPanel) :is(button,select,input:not([type=checkbox],[type=range])) {
+:is(#clubSettings,#clubAbout,#navDialog,#guide,#tutorialDialog,.pilotDialog,#clubPanel) :is(button,select,input:not([type=checkbox],[type=range])) {
   font-family:var(--deck-font); border:1px solid var(--theme-border); border-radius:var(--ui-control-radius);
   background:var(--theme-subtle); color:var(--theme-text); box-shadow:none;
 }
 :is(#clubSettings,#clubAbout,#navDialog,#guide,.pilotDialog,#clubPanel) :is(select,input:not([type=checkbox],[type=range])) {background:var(--deck-recess); min-height:38px;}
-:is(#clubSettings,#clubAbout,#navDialog,#guide,.pilotDialog,#clubPanel) :is(button,a):hover:not(:disabled) {border-color:var(--theme-muted);}
+:is(#clubSettings,#clubAbout,#navDialog,#guide,#tutorialDialog,.pilotDialog,#clubPanel) :is(button,a):hover:not(:disabled) {border-color:var(--theme-muted);}
 :is(#clubSettings,#clubAbout,#navDialog,#guide,.pilotDialog,#clubPanel,#modelBar,#photoUI,#flightHeader,#clubHud) :focus-visible {
   outline:2px solid var(--theme-focus); outline-offset:2px;
 }
@@ -72,7 +72,7 @@
 #guide :is(dt,dd) {padding:7px 3px;border:0;border-bottom:1px solid var(--theme-border);font-size:0.8125rem;line-height:1.5;}
 #guide dt {font-family:var(--deck-digits);color:var(--theme-selected);}
 #guide p {color:var(--theme-muted);}
-#clubPanel .club-panel-head {padding:0 0 14px;border-bottom:1px solid var(--theme-border);align-items:center;}
+#clubPanel .club-panel-head {padding:0 0 14px;border-bottom:1px solid var(--theme-border);}
 #clubPanel .club-panel-head p {color:var(--theme-muted);letter-spacing:0;font-weight:450;}
 #clubPanel :is(.club-room-banner,.club-note,.club-config,.club-room-list,.club-table-wrap) {border-radius:7px;}
 #clubPanel .club-room-banner {border:0;border-left:3px solid var(--theme-primary);background:var(--deck-recess);padding:14px;}

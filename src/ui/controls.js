@@ -23,7 +23,11 @@ import { clubActive } from '../club/client/mode.js';
 import { soloFlare } from '../club/flares.js';
 import { lookScale } from '../club/input-settings.js';
 import { exitChallenge } from './challenge.js';
+import { challenge } from '../state/challenge.js';
+import { exitLockPractice, lockPracticeActive, lockPracticeControl } from './lock-practice.js';
 import { bindGuide, openGuide } from './guide.js';
+import { exitRunway, restartRunway, runwayActive } from './runway-training.js';
+import { activeMelee } from '../club/air-melee-mode.js';
 function manualCam() {
   if(clubActive())return;
   if (flightState.mode === 'auto' && viewState.camMode !== 4) {
@@ -39,21 +43,23 @@ function startFreeFlight() {
   toolsMenu.open = false;
   if (inspecting) modelView(false);
   release();
+  exitLockPractice();
+  exitRunway();
   exitChallenge();
-  if (!airborne()) relaunch();
+  relaunch({ fromStart: true, parked: true });
   flightState.playing = true;
   manualCam();
   refresh();
-  feedback('自由飞行');
 }
 
 function startAirshow() {
   if (clubActive()) return;
+  exitRunway();
   toolsMenu.open = false;
   if (inspecting) modelView(false);
   release();
   exitChallenge();
-  if (!airborne()) relaunch();
+  if (!airborne() || flightState.grounded) relaunch({ fromStart: true });
   flightState.playing = true;
   viewState.camMode = 0;
   viewState.orbit = viewState.elevation = 0;
@@ -62,7 +68,7 @@ function startAirshow() {
 }
 
 function toggleMode() {
-  if (clubActive() || !flightState.playing || !airborne()) return;
+  if (clubActive() || runwayActive() || !flightState.playing || !airborne() || flightState.grounded) return;
   switch (nextFlightMode()) {
     case 'manual':
       manualCam();
@@ -98,6 +104,8 @@ function actionKey(code) {
   if (toolsMenu.open || document.querySelector('dialog[open]:not(#guide):not(#stuntWheel)')) return;
   if (uiState.photo || uiState.wheel) return;
   if (perfMode) return;
+  const melee = activeMelee();
+  if (melee && !guide.open) return melee.key(code);
   if (code === 'KeyM') {
     release();
     modelView(!inspecting);
@@ -118,6 +126,7 @@ function actionKey(code) {
     return;
   }
   if (guide.open) return;
+  if (lockPracticeControl(code)) return;
   if (code === 'KeyG') return toggleMode();
   if (code === 'KeyP') return openPhoto();
   if (code === 'Space') {
@@ -128,9 +137,18 @@ function actionKey(code) {
     cycleCamera();
     return;
   }
-  if (code === 'KeyR' && !airborne()) {
+  if (runwayActive()) {
+    if (code === 'KeyR') restartRunway();
+    else if (flightState.playing && /^(Key[WASDB]|Shift(Left|Right))$/.test(code)) keys.add(code);
+    return;
+  }
+  if (code === 'KeyR' && challenge.timed && challenge.status !== 'idle') {
+    $('challengeRestart').click();
+    return;
+  }
+  if (code === 'KeyR') {
     if (flightState.mode === 'crashed') $('crashRestart').click();
-    else relaunch();
+    else relaunch({ fromStart: true, parked: true });
     return;
   }
   if (!flightState.playing) return;
@@ -154,6 +172,7 @@ function actionKey(code) {
     keys.add(code);
     refresh();
   }
+  if (code === 'KeyB' && airborne()) keys.add(code);
   if (code.startsWith('Shift') && airborne()) {
     keys.add(code);
     feedback('加速');
@@ -163,11 +182,29 @@ function actionKey(code) {
   }
 }
 
-const boostControl = $('boost');
-
 const toolsMenu = $('toolsMenu');
 
+function updateTouchMenu() {
+  const club = clubActive(), runway = runwayActive(), lock = lockPracticeActive();
+  const race = challenge.status !== 'idle';
+  const soloAir = !club && !runway && !lock && airborne() && !flightState.grounded;
+  const available = {
+    play: !club, regionShortcut: true, fp: !club || clubCanFly(), cam: !club || clubCanFly(),
+    modeBtn: soloAir && !race, restartFlight: !club && !runway && !lock && !race,
+    challengeRestart: !club && race, runwayRetry: runway, stuntToggle: soloAir,
+    photoButton: !club && !lock, bail: soloAir, audio: true,
+  };
+  for (const shortcut of toolsMenu.querySelectorAll('[data-touch-command]')) {
+    const { touchCommand } = shortcut.dataset;
+    const button = $(touchCommand);
+    shortcut.hidden = !available[touchCommand] || button.disabled;
+    if (touchCommand === 'play' || touchCommand === 'fp') shortcut.textContent = button.getAttribute('aria-label');
+    if (touchCommand === 'audio') shortcut.setAttribute('aria-pressed', button.getAttribute('aria-pressed'));
+  }
+}
+
 function orbitBy(dx, dy) {
+  if (activeMelee()?.look(dx, dy)) return;
   viewState.orbit -= dx * .008;
   viewState.elevation = clamp(viewState.elevation + dy * .005, -.43, .85);
 }
@@ -192,7 +229,7 @@ function bindControls() {
       !uiState.photo && !uiState.wheel &&
       flightState.mode !== 'crashed',
     () => {
-      if (airborne()) manualCam();
+      if (airborne() && !activeMelee()) manualCam();
     },
   );
   window.addEventListener('keydown', (e) => {
@@ -207,7 +244,8 @@ function bindControls() {
     )
       return;
     if (nativeFocusKey(e)) return;
-    if (!code || !/^(Key[WASDECRHFMGPJKNL]|Digit[1-6]|Shift(Left|Right)|Space)$/.test(code)) return;
+    if (!code || !/^(Key[WASDBECRHFMGPJKNLT]|Digit[1-6]|Shift(Left|Right)|Space)$/.test(code) &&
+        !(activeMelee() && /^(Escape|Bracket(Left|Right))$/.test(code))) return;
     e.preventDefault();
     if (!e.repeat) actionKey(code);
   });
@@ -217,7 +255,11 @@ function bindControls() {
   document.addEventListener('dudu-bindings-change', release);
   window.addEventListener('blur', release);
   window.addEventListener('pagehide', release);
-  toolsMenu.addEventListener('toggle', () => { if (toolsMenu.open) release(); });
+  toolsMenu.addEventListener('toggle', () => {
+    if (!toolsMenu.open) return;
+    release();
+    updateTouchMenu();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) release();
   });
@@ -286,8 +328,9 @@ function bindControls() {
     if (!e.detail) actionKey('KeyK');
   });
   $('restartFlight').onclick = () => {
+    if (runwayActive()) return restartRunway();
     release();
-    relaunch({ fromStart: airborne() });
+    relaunch({ fromStart: true, parked: true });
   };
   $('help').onclick = () => { toolsMenu.open = false; release(); openGuide(); refresh(); };
   guide.addEventListener('close', () => {
@@ -297,18 +340,18 @@ function bindControls() {
     });
   });
   for (const button of document.querySelectorAll('[data-hold]')) bindHold(button, button.dataset.hold);
-  for (const type of ['keydown', 'keyup'])
-    boostControl.addEventListener(type, (e) => {
+  for (const button of [$('boost'), $('runwayBrake')]) {
+    const code = button.dataset.hold;
+    for (const type of ['keydown', 'keyup']) button.addEventListener(type, (e) => {
       if (e.code !== 'Space' && e.code !== 'Enter') return;
       e.preventDefault();
       e.stopPropagation();
       if (type === 'keydown') {
-        if (!e.repeat) actionKey('ShiftLeft');
-      } else if (keys.delete('ShiftLeft')) refresh();
+        if (!e.repeat) actionKey(code);
+      } else if (keys.delete(code)) refresh();
     });
-  boostControl.addEventListener('blur', () => {
-    if (keys.delete('ShiftLeft')) refresh();
-  });
+    button.addEventListener('blur', () => { if (keys.delete(code)) refresh(); });
+  }
   let lockCandidate = null, cameraPointer = null;
   document.addEventListener('dudu-input-reset', () => {
     for (const [button, { pointerId, code }] of captured) releaseControl(button, pointerId, code);
@@ -317,7 +360,8 @@ function bindControls() {
     cameraPointer = null;
   });
   const canLock = () => matchMedia('(pointer: fine)').matches && flightState.playing && flightState.mode !== 'crashed'
-    && !inspecting && !uiState.photo && !uiState.wheel && !toolsMenu.open && !document.querySelector('dialog[open]') && !perfMode;
+    && !inspecting && !uiState.photo && !uiState.wheel && !toolsMenu.open && !document.querySelector('dialog[open]')
+    && !perfMode;
   const dragHint = () => { $('mouseHint').textContent = '按住鼠标拖动环视'; };
   if (!canvas.requestPointerLock) dragHint();
   document.addEventListener('pointerlockerror', dragHint);
@@ -383,7 +427,7 @@ function bindControls() {
           3.3,
           7,
         );
-      else viewState.zoom = clamp(viewState.zoom * Math.exp(e.deltaY * 0.001), 0.66, 1.65);
+      else if (!activeMelee()?.freeLook) viewState.zoom = clamp(viewState.zoom * Math.exp(e.deltaY * 0.001), 0.66, 1.65);
     },
     {
       passive: false,
@@ -393,7 +437,12 @@ function bindControls() {
     if (toolsMenu.open && !toolsMenu.contains(e.target)) toolsMenu.open = false;
   });
   toolsMenu.addEventListener('click', (e) => {
-    if (e.target.closest('button')) toolsMenu.open = false;
+    const button = e.target.closest('button');
+    if (!button) return;
+    toolsMenu.open = false;
+    if (!button.dataset.touchCommand) return;
+    toolsMenu.querySelector('summary').focus({ preventScroll: true });
+    $(button.dataset.touchCommand).click();
   });
   document.addEventListener('keydown', (e) => {
     if (nativeKeyChord(e) || e.target.closest?.('input,textarea,select,[contenteditable]')) return;

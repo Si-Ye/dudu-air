@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const outputDir = join(root, 'dist');
-const filename = 'dudu-flight-v14.html';
+const filename = 'dudu-flight-v15.html';
 const result = await build({
   absWorkingDir: root,
   stdin: { contents: "import './src/styles/launch.css'; import './src/main.js';", resolveDir: root },
@@ -28,7 +28,7 @@ if (result.outputFiles.length !== 2 || !script || !styles ||
       item => !(item.kind === 'url-token' && item.path.startsWith('data:image/webp;base64,'))))) {
   throw new Error('单文件交付只允许一个内联脚本和一份样式，请检查新增的资源引用。');
 }
-const template = await readFile(join(root, 'index.html'), 'utf8');
+const template = (await readFile(join(root, 'index.html'), 'utf8')).replace(/\r\n/g, '\n');
 const entry = /<script\s+type="module"\s+src="\/src\/main\.js"><\/script>/g;
 if ([...template.matchAll(entry)].length !== 1) throw new Error('index.html 缺少唯一的游戏入口。');
 const license = await readFile(join(root, 'node_modules/three/LICENSE'), 'utf8');

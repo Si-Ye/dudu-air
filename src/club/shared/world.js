@@ -1,10 +1,14 @@
 import { clamp, TAU, wrap } from './math.js';
 import { ISLAND_SPECS, createIslandSurface } from './terrain.js';
 import { OBSERVATORY } from './observatory.js';
+import { AIRPORT, airportPavementAt } from './airport.js';
 
 export const MAP_WIDTH = 1920;
 export const MAP_DEPTH = 1280;
 export const worldDelta = (value, period) => wrap(value + period / 2, period) - period / 2;
+export const localAirport = (x, z) => ({
+  x: worldDelta(x - AIRPORT.x, MAP_WIDTH), z: worldDelta(z - AIRPORT.z, MAP_DEPTH),
+});
 export const ZONES = Object.freeze({
   coast: Object.freeze({ x: 0, z: 24, radius: 155, height: 145 }),
   islands: Object.freeze({ x: 307, z: 22, radius: 160, height: 155 }),
@@ -17,6 +21,7 @@ let surfaces;
 export function terrainHeight(x, z) {
   surfaces ??= ISLAND_SPECS.map(([cx, cz, rx, rz, height, biome, seed]) => ({
     x: cx, z: cz, rx: rx * 1.3 + 2, rz: rz * 1.3 + 2,
+    airport: seed === AIRPORT.seed,
     heightAt: createIslandSurface(rx, rz, height, biome, seed).heightAt,
   }));
   let height = 0;
@@ -24,6 +29,9 @@ export function terrainHeight(x, z) {
     const dx = worldDelta(x - surface.x, MAP_WIDTH), dz = worldDelta(z - surface.z, MAP_DEPTH);
     if (Math.abs(dx) <= surface.rx && Math.abs(dz) <= surface.rz) {
       height = Math.max(height, surface.heightAt(dx, dz));
+      if (surface.airport && Math.abs(dx) <= AIRPORT.halfLength && Math.abs(dz) <= 55) {
+        height = Math.max(height, airportPavementAt(dx, dz));
+      }
     }
   }
   return height;

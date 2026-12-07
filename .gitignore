@@ -10,3 +10,4 @@ assets-source/
 dist/*
 !dist/dudu-flight-v11.html
 !dist/dudu-flight-v14.html
+!dist/dudu-flight-v15.html

@@ -1,6 +1,7 @@
 import { TAU } from './math.js';
 import { displacement, terrainHeight } from './world.js';
 import { observatoryCover } from './observatory.js';
+import { AIRPORT, AIRPORT_BUILDINGS, HANGAR_GABLES, HANGAR_PARTS } from './airport.js';
 
 export const LIGHTHOUSE = Object.freeze({
   x: -36, z: -60, footingWidth: 3.6, baseLift: .1, lowerRise: .4,
@@ -149,7 +150,18 @@ let obstacles;
 export function staticCoverContact(from, to) {
   obstacles ??= [lighthouseCover(), ...[WAREHOUSE, ...ATOLL_CABINS, ...FJORD_CABINS].flatMap(cabinShapes),
     { id: 'mesa-arch', x: ARCH.x, y: 0, z: ARCH.z, reach: 23 },
-    ...observatoryCover(footing).map(observatoryShape)];
+    ...observatoryCover(footing).map(observatoryShape),
+    ...AIRPORT_BUILDINGS.filter(({ id }) => id !== 'airport-hangar').map(({ id, x, z, width, height, depth }) =>
+      box(id, AIRPORT.x + x, AIRPORT.ground + height / 2, AIRPORT.z + z, width, height, depth)),
+    ...HANGAR_PARTS.map(({ x, y, z, w, h, d, angle }) =>
+      box('airport-hangar', AIRPORT.x + x, AIRPORT.ground + y, AIRPORT.z + z, w, h, d, angle)),
+    ...HANGAR_GABLES.map(({ x, y, z, w, depth, rise }) => ({
+      id: 'airport-hangar', x: AIRPORT.x + x, y: AIRPORT.ground + y, z: AIRPORT.z + z,
+      reach: Math.hypot(w / 2, depth / 2, rise), planes: [
+        [1, 0, 0, w / 2], [-1, 0, 0, w / 2], [0, -1, 0, 0],
+        [0, 1, 2 * rise / depth, rise], [0, 1, -2 * rise / depth, rise],
+      ],
+    }))];
   const delta = displacement(from, to);
   const length = Math.hypot(delta.x, delta.y, delta.z);
   let nearest = null;

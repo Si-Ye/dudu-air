@@ -7,6 +7,7 @@ const haloGeometry = new T.RingGeometry(rim - 1.3, rim + 3.1,80);
 const arrowGeometry = new T.ConeGeometry(.62,1.8,4);
 const arrowMaterial = new T.MeshBasicMaterial({color:0xed822d});
 const duration = .85;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function makeRing(i) {
   const clock = {value:0}, lead = {value:1};
@@ -56,15 +57,17 @@ function makeRing(i) {
 }
 
 function lightRing(ring,clock,upcoming,lead) {
+  const still = reducedMotion.matches;
   const progress = (clock - ring.userData.passedAt) / duration;
-  const dissolving = progress >= 0 && progress < 1;
+  const dissolving = !still && progress >= 0 && progress < 1;
   ring.visible = upcoming || dissolving;
   if (!ring.visible) return;
   const [halo,arrow] = ring.children;
   const u = halo.material.uniforms;
-  u.clock.value = clock;
+  u.clock.value = still ? 0 : clock;
   u.lead.value = lead || dissolving ? 1 : 0;
   u.passed.value = dissolving ? progress : 0;
+  ring.material.uniforms.clock.value = still ? 0 : clock;
   ring.material.visible = !dissolving;
   arrow.visible = !dissolving;
 }

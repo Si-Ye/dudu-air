@@ -11,6 +11,8 @@ import { groundAt } from '../world/collision.js';
 import { rescue } from '../models/parachutist.js';
 import { inspecting } from './gallery.js';
 import { refresh } from './instruments.js';
+import { AIRPORT, AIRPORT_HANGAR } from '../club/shared/airport.js';
+import { localAirport } from '../club/shared/world.js';
 
 const look = V(),
   camTarget = V(),
@@ -117,6 +119,16 @@ function trackCamera(dt) {
         xx = aim.x + (camTarget.x - aim.x) * u,
         zz = aim.z + (camTarget.z - aim.z) * u;
       camTarget.y = Math.max(camTarget.y, aim.y + (groundAt(xx, zz) + 0.45 - aim.y) / u);
+    }
+    if (flightState.grounded) {
+      const local = localAirport(anchor.x, anchor.z), hangar = AIRPORT_HANGAR;
+      const x = local.x - hangar.x, z = local.z - hangar.z;
+      if (Math.abs(x) < hangar.width / 2 && Math.abs(z) < hangar.depth / 2) {
+        const insideWidth = hangar.width / 2 - .75, insideDepth = hangar.depth / 2 - .75;
+        camTarget.x = anchor.x - x + clamp(camTarget.x - anchor.x + x, -insideWidth, insideWidth);
+        camTarget.z = anchor.z - z + clamp(camTarget.z - anchor.z + z, -insideDepth, insideDepth);
+        camTarget.y = Math.min(camTarget.y, AIRPORT.ground + 4.0);
+      }
     }
   }
   if (!fly && flightState.mode === 'landed') {

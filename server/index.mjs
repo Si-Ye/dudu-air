@@ -8,10 +8,10 @@ import { performance } from 'node:perf_hooks';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
-import { PROTOCOL_VERSION, RECONNECT_MS, SNAPSHOT_HZ, SOCKET_PATH, TICK_HZ, WORLD_VERSION } from '../src/club/shared/protocol.js';
+import { MAX_ROOM_CAPACITY, PROTOCOL_VERSION, RECONNECT_MS, SNAPSHOT_HZ, SOCKET_PATH, TICK_HZ, WORLD_VERSION } from '../src/club/shared/protocol.js';
 import { Rooms } from './rooms.mjs';
 
-const defaultStaticDir = fileURLToPath(new URL('../dist/pages-v14/', import.meta.url));
+const defaultStaticDir = fileURLToPath(new URL('../dist/pages-v15/', import.meta.url));
 const payloadLimit = 4096;
 const maximumBacklog = 512 * 1024;
 const tickInterval = 1000 / TICK_HZ;
@@ -224,7 +224,8 @@ export function createClubServer({
         rooms.disconnect(client, Date.now());
       });
       ws.on('error', () => {});
-      rooms.respond(client, 'hello', { worldVersion: WORLD_VERSION, tickHz: TICK_HZ, snapshotHz: SNAPSHOT_HZ, reconnectMs }, now);
+    rooms.respond(client, 'hello', { worldVersion: WORLD_VERSION, tickHz: TICK_HZ, snapshotHz: SNAPSHOT_HZ, reconnectMs,
+      roomOptions: { maxCapacity: MAX_ROOM_CAPACITY, allowLateJoin: true } }, now);
     });
   });
 
@@ -297,7 +298,7 @@ export function accessUrls(address, { preferLocal = false } = {}) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const env = process.env;
   const host = env.DUDU_HOST ?? (process.argv.includes('--lan') ? '0.0.0.0' : '127.0.0.1');
-  const port = Number(env.DUDU_PORT ?? 8787);
+  const port = Number(env.DUDU_PORT ?? 8815);
   const socketPath = env.DUDU_SOCKET_PATH ?? SOCKET_PATH;
   const server = createClubServer({
     staticDir: env.DUDU_STATIC_DIR === '' ? null : env.DUDU_STATIC_DIR ?? defaultStaticDir,
@@ -307,7 +308,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   });
   try {
     const address = await server.listen(port, host);
-    console.log(`Dudu Air V14 | 房间协议 ${PROTOCOL_VERSION} | 地图 ${WORLD_VERSION} | WebSocket ${socketPath}`);
+    console.log(`Dudu Air V15 | 房间协议 ${PROTOCOL_VERSION} | 地图 ${WORLD_VERSION} | WebSocket ${socketPath}`);
     for (const url of accessUrls(address, { preferLocal: true })) console.log(url);
     console.log(address.address === '0.0.0.0' || address.address === '::'
       ? '同一局域网的设备打开上方同一个局域网地址，在「多人联机」建房或输入房间号。'

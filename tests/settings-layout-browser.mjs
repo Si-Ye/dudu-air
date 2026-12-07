@@ -138,7 +138,7 @@ try {
       await settings.getByText('已取消捕获。').waitFor();
       await key.click();
       await page.keyboard.press('u');
-      await settings.getByRole('button', { name: '关闭设置' }).click();
+      await settings.locator('.settingsBack').click();
       await page.locator('#clubHome [data-route=settings]').click();
       await settings.getByText('未保存的键位更改已取消。').waitFor();
       await selector('操控').click();

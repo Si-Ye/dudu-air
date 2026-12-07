@@ -36,8 +36,8 @@ test('offline public invites send the room code to the configured static game pa
   assert.deepEqual(readInvite(url), { endpoint: 'wss://flight.example/v13/ws', roomId: 'ABC390' });
   assert.equal(new URL(url).hash, '');
   assert.equal(new URL(url).searchParams.has('ignore'), false);
-  const defaultUrl = inviteUrl('file:///C:/games/dudu-flight-v14.html', 'wss://flight.example/v14/ws', 'ABC390');
-  assert.equal(new URL(defaultUrl).origin + new URL(defaultUrl).pathname, 'https://si-ye.github.io/dudu-air/');
+  const defaultUrl = inviteUrl('file:///C:/games/dudu-flight-v15.html', 'wss://flight.example/v15/ws', 'ABC390');
+  assert.equal(new URL(defaultUrl).origin + new URL(defaultUrl).pathname, 'https://si-ye.github.io/dudu-air/v15/');
 });
 
 test('the configured secure Pages origin never defaults LAN mode to an own-origin socket', async () => {

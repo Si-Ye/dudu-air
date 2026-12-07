@@ -4,10 +4,14 @@ import { Rooms } from '../server/rooms.mjs';
 import { validateProfile, validateRequest, validateSettings } from '../server/validation.mjs';
 import { PROTOCOL_VERSION } from '../src/club/shared/protocol.js';
 import { createPilotProfileStore, PILOT_PROFILE_KEY } from '../src/club/personal/profile.js';
+import { clubRequest } from './helpers/club-wire.mjs';
 
 test('room validators bound ordinary inputs and an invited member cannot edit room rules', () => {
   assert.throws(() => validateRequest({ v: PROTOCOL_VERSION, type: 'input', seq: 1, pitch: 1.01 }), { code: 'invalid-message' });
-  assert.throws(() => validateSettings({ capacity: 9 }), { code: 'invalid-settings' });
+  assert.throws(() => validateRequest(clubRequest('input', { seq: 1, nextTarget: 'yes' })), { code: 'invalid-message' });
+  assert.equal(validateRequest(clubRequest('input', { seq: 1, nextTarget: true })).input.nextTarget, true);
+  assert.equal(validateSettings({ capacity: 10 }).settings.capacity, 10);
+  assert.throws(() => validateSettings({ capacity: 11 }), { code: 'invalid-settings' });
   assert.throws(() => validateProfile({ name: '' }), { code: 'invalid-profile' });
   const messages = [];
   const rooms = new Rooms({ countdownMs: 500, maxRooms: 2, reconnectMs: 30_000, send: (to, message) => {
@@ -17,7 +21,7 @@ test('room validators bound ordinary inputs and an invited member cannot edit ro
   let sequence = 0;
   function request(peer, type, fields = {}) {
     const requestId = String(++sequence);
-    rooms.handle(peer, { v: PROTOCOL_VERSION, type, requestId, ...fields }, 1000);
+    rooms.handle(peer, clubRequest(type, { requestId, ...fields }), 1000);
     return messages.findLast(entry => entry.to === peer && entry.message.requestId === requestId).message;
   }
   const created = request(host, 'create', { name: '本机房间', profile: { name: '虚构房主' }, settings: { capacity: 2 } });

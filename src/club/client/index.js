@@ -8,7 +8,7 @@ import { padInput, clearPadInput } from '../../state/gamepad.js';
 import { uiState } from '../../state/ui.js';
 import { viewState } from '../../state/session.js';
 import { release } from '../../ui/input-reset.js';
-import { horizontalInput, verticalInput } from '../../ui/joystick.js';
+import { pilotFlightInput } from '../../ui/joystick.js';
 import { refresh } from '../../ui/instruments.js';
 import { openNavigation } from '../../ui/navigation.js';
 import { sampleQuality } from '../../ui/quality.js';
@@ -26,8 +26,12 @@ import { FlightTimeline, FLIGHT_STEP } from './timeline.js';
 import { ClubVisuals } from './visuals.js';
 import { localBuild } from '../local-build.js';
 import { actionForKey, nativeFocusKey, nativeKeyChord } from '../../ui/input-bindings.js';
+import { playAirLockCue, snapshotAirLock } from '../../ui/air-lock-display.js';
+import { exitLockPractice } from '../../ui/lock-practice.js';
+import { exitChallenge } from '../../ui/challenge.js';
+import { PracticeDuel, DUEL_PLAYER } from '../shared/practice-duel.js';
 
-const ENDPOINT_SETTINGS = localBuild ? 'dudu-air-v14-connection' : 'dudu-air-v14-public-connection';
+const ENDPOINT_SETTINGS = localBuild ? 'dudu-air-v15-connection' : 'dudu-air-v15-public-connection';
 const readyText = new Map([
   ['room-full', '这个房间已满员。'], ['room-not-found', '房间不存在或已经关闭。'],
   ['bad-password', '房间密码不正确。'], ['unbalanced', '这样会让红蓝队人数相差超过一人。'],
@@ -43,8 +47,9 @@ const readyText = new Map([
 ]);
 
 const blockedButtons = '#play,#restartFlight,#challengeRestart,#modeBtn,#bail,#photoButton,#model,#challengeMenu,#navChallenge,#challengeExit,#crashRestart,#backModel,#soloFlare,#clubEntry,#regionShortcut,#setRoute,#clearRoute,#cam,#fp,.chartPin';
-const controlKeys = /^(Key[WASDECRHFMGPJKLNB]|Digit[1-6]|Shift(Left|Right)|Space|Bracket(Left|Right))$/;
-const moveKeys = /^(Key[WASD]|Shift(Left|Right)|KeyJ|TouchGun|KeyL)$/;
+const controlKeys = /^(Key[WASDECRHFMGPJKLNBT]|Digit[1-6]|Shift(Left|Right)|Space|Bracket(Left|Right))$/;
+const moveKeys = /^(Key[WASDB]|Shift(Left|Right)|KeyJ|TouchGun|KeyL)$/;
+const flightStepMs = FLIGHT_STEP * 1000;
 
 function configuredPublic() {
   return globalThis.DUDU_AIR_PUBLIC_ENDPOINT ?? document.querySelector('meta[name="dudu-club-endpoint"]')?.content ?? '';
@@ -98,14 +103,16 @@ class ClubClient {
     this.rumble = rumble;
     this.publicPage = localBuild ? '' : configuredPublicPage();
     this.publicEndpoint = localBuild ? '' : configuredPublic();
+    this.lanOnly = localBuild || !this.publicEndpoint;
     this.preferences = readPreference();
     const defaultMode = defaultLanEndpoint(location.href, this.publicPage) ? 'lan' : 'public';
-    this.mode = localBuild ? 'lan' : ['public', 'lan'].includes(this.preferences.mode) ? this.preferences.mode : defaultMode;
+    this.mode = this.lanOnly ? 'lan' : ['public', 'lan'].includes(this.preferences.mode) ? this.preferences.mode : defaultMode;
     this.endpoint = this.addressFor(this.mode);
     this.status = 'idle';
     this.rooms = [];
+    this.countdownJoins = [];
     this.timeline = new FlightTimeline();
-    this.queue = { missile: false, flare: false, stunt: null };
+    this.queue = { missile: 0, flare: 0, stunt: null };
     this.missileVoices = new Map();
     this.connection = new ClubConnection(message => this.onMessage(message), (state, detail) => this.onStatus(state, detail));
     this.panel = new ClubPanel({
@@ -151,7 +158,7 @@ class ClubClient {
   }
 
   setMode(mode) {
-    this.mode = localBuild || mode === 'lan' ? 'lan' : 'public';
+    this.mode = this.lanOnly || mode === 'lan' ? 'lan' : 'public';
     this.endpoint = this.addressFor(this.mode);
     this.confirmInviteAddress = false;
     this.panel.setMessage('');
@@ -162,7 +169,7 @@ class ClubClient {
   }
 
   connect(value, mode, seat = null, { remember = !seat } = {}) {
-    if (localBuild) mode = 'lan';
+    if (this.lanOnly) mode = 'lan';
     const route = this.routeFor(mode);
     if (route) {
       this.openEntry(route, value);
@@ -229,7 +236,7 @@ class ClubClient {
       let endpoint;
       try { endpoint = resolveEndpoint(seat.endpoint, location.href); }
       catch { this.connection.close(); this.panel.setMessage('上次连接的地址无效，请重新连接。', 'error'); return; }
-      const mode = localBuild ? 'lan' : connectionModeFor(endpoint, location.href, this.publicEndpoint);
+      const mode = this.lanOnly ? 'lan' : connectionModeFor(endpoint, location.href, this.publicEndpoint);
       if (!this.routeFor(mode) && (seat.confirmed === true || this.trustedEndpoint(endpoint))) {
         this.connect(endpoint, mode, seat);
       } else {
@@ -255,7 +262,7 @@ class ClubClient {
     if (invite?.endpoint) {
       this.endpoint = invite.endpoint;
       this.confirmInviteAddress = !this.trustedEndpoint(invite.endpoint);
-      this.mode = localBuild ? 'lan' : connectionModeFor(invite.endpoint, location.href, this.publicEndpoint);
+      this.mode = this.lanOnly ? 'lan' : connectionModeFor(invite.endpoint, location.href, this.publicEndpoint);
       if (this.routeFor(this.mode) === 'lan-entry') this.endpoint = new URL('/', invite.endpoint.replace(/^ws/, 'http')).href;
     }
     const route = this.routeFor(this.mode);
@@ -274,8 +281,8 @@ class ClubClient {
 
   paintLobby() {
     this.panel.lobby({ endpoint: this.endpoint, mode: this.mode, roomId: this.initialInvite?.roomId, name: getPilotProfile().name,
-      route: this.routeFor(this.mode), localBuild });
-    this.panel.connectionState(this.status, this.mode, this.connection.rtt);
+      route: this.routeFor(this.mode), localBuild: this.lanOnly });
+    this.panel.connectionState(this.status, this.mode, this.connection.rtt, this.connection.roomOptions);
     this.panel.roomList(this.rooms, this.status === 'connected');
   }
 
@@ -379,12 +386,25 @@ class ClubClient {
       return;
     }
     if (action === 'start') return this.send(action);
+    if (this.duel && action === 'duel-difficulty') return this.panel.duelDifficulty(this.duel.difficulty);
+    if (this.duel && action === 'duel-level' && this.panel.view === 'duel-difficulty') return this.startDuel(value);
+    if (this.duel && (action === 'return' || action === 'duel-retry')) return this.startDuel();
     if (action === 'return') {
       const roundId = this.result?.roundId;
       return this.send(action, roundId ? { roundId } : undefined);
     }
     if (action === 'match-close') return this.panel.close();
     if (action === 'match-map') return this.showMap();
+    if (action === 'match-stunts') {
+      this.panel.close();
+      if (!this.self?.grounded) $('stuntToggle').click();
+      return;
+    }
+    if (action === 'match-brake') {
+      this.showBrake = !this.showBrake;
+      this.panel.dialog.querySelector('[data-action="match-brake"]')?.setAttribute('aria-pressed', String(this.showBrake));
+      return;
+    }
     if (action === 'match-settings') {
       this.panel.close();
       this.neutral();
@@ -397,7 +417,15 @@ class ClubClient {
   }
 
   back() {
+    if (this.panel.view === 'lobby' && this.panel.backToRooms()) return;
+    if (this.duel && this.panel.view === 'duel-difficulty') {
+      if (this.result) this.panel.results(this.room, this.playerId, this.result.result);
+      else this.openMatch();
+      this.panel.body.querySelector('[data-action="duel-difficulty"]')?.focus();
+      return;
+    }
     if (this.panel.view === 'match') { this.panel.close(); return; }
+    if (this.duel) return this.leave();
     if (this.room || this.panel.view === 'reconnecting') {
       this.panel.setMessage('请选择“离开房间”退出。');
       return;
@@ -410,6 +438,7 @@ class ClubClient {
 
   leave() {
     if (this.leaving) return;
+    if (this.localRound) return this.finishLeave();
     this.neutral();
     this.leaving = true;
     if (!this.connection.resuming && this.connection.send('leave')) {
@@ -421,15 +450,21 @@ class ClubClient {
 
   finishLeave(reason) {
     clearTimeout(this.leaveTimer);
-    this.connection.close();
+    const practice = this.duel?.teamSize;
+    const melee = this.melee, returnToWatch = this.returnToWatch;
+    const eye = melee ? camera.clone(false) : null;
+    if (!this.localRound) this.connection.close();
     this.cleanup();
     this.panel.close();
     this.status = 'idle';
     this.leaving = false;
-    if (reason === 'kicked') {
+    if (melee) {
+      melee.watch();
+      returnToWatch(eye);
+    } else if (reason === 'kicked') {
       this.openLobby(null, false);
       this.panel.setMessage('房主已将你移出房间。', 'error');
-    } else this.onExit?.();
+    } else this.onExit?.(practice);
     this.sound?.('leave');
   }
 
@@ -438,6 +473,8 @@ class ClubClient {
     this.leaving = false;
     clearInterval(this.inputTimer);
     this.inputTimer = null;
+    this.duel = null;
+    this.melee = this.returnToWatch = null;
     this.room = null;
     this.result = null;
     this.playerId = null;
@@ -445,12 +482,14 @@ class ClubClient {
     this.lastAlive = null;
     this.watchedId = null;
     this.lastEvent = 0;
+    this.countdownJoins = [];
     this.seq = 0;
     this.alerts = null;
-    this.nextThreatTone = this.nextLockTone = 0;
+    this.showBrake = false;
+    this.nextThreatTone = 0;
     this.reconnectSound = false;
     setClubActive(false);
-    document.body.classList.remove('club-active', 'club-dead', 'club-no-weapons');
+    document.body.classList.remove('club-active', 'club-combat', 'club-dead', 'club-no-weapons', 'club-practice');
     delete document.body.dataset.clubRoom;
     delete document.body.dataset.clubPlayer;
     delete document.body.dataset.clubPhase;
@@ -464,6 +503,70 @@ class ClubClient {
     resetTime();
   }
 
+  activateSeat(roomId) {
+    setClubActive(true);
+    document.body.classList.add('club-active');
+    $('clubEntry').inert = true;
+    document.body.dataset.clubRoom = roomId;
+    document.body.dataset.clubPlayer = this.playerId;
+  }
+
+  get localRound() { return this.duel ?? this.melee; }
+
+  enterLocalRound(round, playerId) {
+    this.localFrameAt = null;
+    this.localRemainder = 0;
+    this.seq = this.lastEvent = this.nextThreatTone = 0;
+    this.status = 'connected';
+    this.playerId = playerId;
+    this.activateSeat(round.room.id);
+    document.body.classList.toggle('club-practice', Boolean(this.duel));
+    this.updateRoom(round.room, true);
+    this.acceptSnapshot(round.snapshot(), round.time);
+    this.sound?.('start');
+  }
+
+  startDuel(difficulty = this.duel?.difficulty, teamSize = this.duel?.teamSize) {
+    if (clubActive() && !this.duel) return;
+    const nextRound = (this.duel?.room.roundId ?? 0) + 1;
+    if (this.duel) this.clearRound();
+    else {
+      this.connection.close({ keepSeat: true });
+      exitLockPractice();
+      exitChallenge();
+    }
+    this.duel = new PracticeDuel(getPilotProfile(), nextRound, difficulty, teamSize);
+    this.enterLocalRound(this.duel, DUEL_PLAYER);
+  }
+
+  startMeleeCombat(battle, entry, returnToWatch) {
+    if (clubActive()) return false;
+    this.connection.close({ keepSeat: true });
+    this.melee = battle;
+    this.returnToWatch = returnToWatch;
+    const player = battle.join(entry);
+    this.enterLocalRound(battle, player.member.id);
+    return true;
+  }
+
+  advanceLocalRound(round, now, paused) {
+    const elapsed = this.localFrameAt === null ? 0 : now - this.localFrameAt;
+    this.localFrameAt = now;
+    if (paused || elapsed < 0 || elapsed > 250) {
+      if (this.duel) this.localRemainder = 0;
+      return;
+    }
+    this.localRemainder += elapsed;
+    while (this.room.phase === 'playing' && this.localRemainder + 1e-7 >= flightStepMs) {
+      this.localRemainder = Math.max(0, this.localRemainder - flightStepMs);
+      const snapshot = round.step(this.inputs()) ?? round.snapshot();
+      this.clearQueuedActions();
+      for (const event of round.takeEvents()) this.onEvent(event);
+      if (this.room !== round.room) this.updateRoom(round.room);
+      this.acceptSnapshot(snapshot, round.time);
+    }
+  }
+
   onMessage(message) {
     const { type, room, snapshot, event, serverTime } = message;
     if (type === 'rooms') {
@@ -471,7 +574,7 @@ class ClubClient {
       this.rooms = message.rooms.filter(room => room && roomCode(room.id) && typeof room.name === 'string');
       this.panel.roomList(this.rooms, this.status === 'connected');
     } else if (type === 'pong') {
-      this.panel.connectionState(this.status, this.mode, this.connection.rtt);
+      this.panel.connectionState(this.status, this.mode, this.connection.rtt, this.connection.roomOptions);
       if (this.status === 'connected' && this.panel.view === 'lobby' && !document.hidden) this.send('list');
     } else if (type === 'joined') {
       const newSeat = this.playerId !== message.playerId;
@@ -485,11 +588,8 @@ class ClubClient {
       }
       this.seq = Math.max(this.seq ?? 0, snapshot?.players.find(player => player.id === this.playerId)?.ack ?? 0);
       this.status = 'connected';
-      setClubActive(true);
-      document.body.classList.add('club-active');
-      $('clubEntry').inert = true;
-      document.body.dataset.clubRoom = message.roomId;
-      document.body.dataset.clubPlayer = message.playerId;
+      exitLockPractice();
+      this.activateSeat(message.roomId);
       if (!this.inputTimer) this.inputTimer = setInterval(() => this.inputTick(), FLIGHT_STEP * 1000);
       this.updateRoom(room, true);
       if (snapshot) this.acceptSnapshot(snapshot, serverTime);
@@ -519,6 +619,7 @@ class ClubClient {
     document.body.dataset.clubPhase = room.phase;
     if (joined || oldPhase !== room.phase) this.matchMenuLabel(room.phase === 'playing');
     document.body.classList.toggle('club-no-weapons', room.settings.mode === 'free' && room.settings.showWeapons === false);
+    document.body.classList.toggle('club-combat', room.settings.mode === 'team');
     if ((oldRoomPhase === 'playing' || oldRoomPhase === 'results') && (room.roomPhase ?? room.phase) === 'waiting') this.clearRound();
     if (this.result) {
       const firstView = this.panel.view !== 'results' || oldResult?.roundId !== this.result.roundId;
@@ -536,13 +637,19 @@ class ClubClient {
       return;
     }
     if (room.phase === 'waiting' || room.phase === 'countdown') {
-      this.panel.waiting(room, this.playerId, describe);
-      if (room.phase === 'waiting' && oldPhase === 'countdown') this.panel.setMessage('有飞行员离开，起飞已取消。');
+      this.panel.waiting(room, this.playerId, describe, this.connection.roomOptions);
+      if (room.phase === 'waiting' && oldPhase === 'countdown') {
+        this.countdownJoins = [];
+        this.panel.countdownJoin('');
+        this.panel.setMessage('有飞行员离开，起飞已取消。');
+      }
       if (room.phase === 'countdown' && oldPhase !== 'countdown') this.countdownSecond = 0;
     } else if (room.phase === 'playing' && (oldPhase !== 'playing' || joined)) {
       this.panel.close();
       this.neutral();
       this.visuals.enter();
+      for (const message of this.countdownJoins) this.hud.announce(message, 'system');
+      this.countdownJoins = [];
       $('status').textContent = phaseLabel(room.phase);
       $('progress').style.transform = 'scaleX(0)';
     }
@@ -553,6 +660,8 @@ class ClubClient {
     this.clearMissileVoices();
     this.visuals.leave();
     this.hud.hide();
+    this.alerts = null;
+    this.showBrake = false;
     this.neutral();
     document.body.classList.remove('club-dead');
     this.lastLife = this.lastAlive = null;
@@ -573,7 +682,7 @@ class ClubClient {
       document.body.classList.toggle('cockpit', self.alive && viewState.camMode === 4);
       if (respawned) viewState.first = true;
     }
-    if (!self.alive) return;
+    if (!self.alive) { this.alerts = null; return; }
     const incoming = self.threats?.length > 0 && snapshot.projectiles.some(p => {
       if (!self.threats.includes(p.id)) return false;
       const dx = worldDelta(self.x - p.x, MAP_WIDTH), dz = worldDelta(self.z - p.z, MAP_DEPTH), dy = self.y - p.y;
@@ -581,16 +690,13 @@ class ClubClient {
       return dx * dx + dy * dy + dz * dz <= 22 ** 2 && closing > 0;
     });
     const audible = !document.hidden && !this.panel.dialog.open && !document.querySelector('#clubSettings[open]');
-    const locked = self.lockProgress >= 1;
+    const lock = snapshotAirLock(self);
     const now = performance.now();
     if (audible && incoming && !this.alerts?.incoming && now >= (this.nextThreatTone ?? 0)) {
       this.sound?.('incoming');
       this.nextThreatTone = now + 6500;
-    } else if (audible && locked && !this.alerts?.locked && !incoming && now >= (this.nextLockTone ?? 0)) {
-      this.sound?.('locked');
-      this.nextLockTone = now + 4000;
-    }
-    this.alerts = { incoming, locked };
+    } else if (audible && !incoming) playAirLockCue(this.alerts?.lock, lock, this.sound);
+    this.alerts = { incoming, lock };
   }
 
   get self() { return this.timeline.latest?.players.find(player => player.id === this.playerId); }
@@ -607,37 +713,57 @@ class ClubClient {
   inputs() {
     if (!this.steering() || this.leaving) return { ...NEUTRAL_INPUT };
     const weapons = this.weapons();
+    const counted = this.timeline.latest?.weaponCapacity;
     return {
-      roll: horizontalInput(), pitch: -verticalInput(), yaw: 0,
-      boost: keys.has('ShiftLeft') || keys.has('ShiftRight') || padInput.boost,
+      ...pilotFlightInput(),
       gun: weapons && (keys.has('KeyJ') || keys.has('TouchGun') || padInput.gun),
-      missile: weapons && this.queue.missile, flare: weapons && this.queue.flare,
+      missile: weapons && (counted ? this.queue.missile : this.queue.missile > 0),
+      flare: weapons && (counted ? this.queue.flare : this.queue.flare > 0),
       lock: this.room.settings.mode === 'team' && (keys.has('KeyL') || this.lockToggle), stunt: this.queue.stunt,
+      ...(this.room.settings.mode === 'team' && this.self?.airLock && this.queue.nextTarget ? { nextTarget: true } : {}),
     };
   }
 
   inputTick(forceNeutral = false) {
+    if (this.localRound) return;
     if (this.status !== 'connected' || this.room?.phase !== 'playing' || !this.self) return;
     const input = { ...(forceNeutral ? NEUTRAL_INPUT : this.inputs()), seq: ++this.seq };
-    if (this.connection.send('input', input)) this.timeline.remember(input, this.self.lifeId);
-    this.queue.missile = this.queue.flare = false;
+    const sent = this.connection.send('input', input);
+    if (sent) this.timeline.remember(input, this.self.lifeId);
+    this.clearQueuedActions({ keepTarget: !sent });
+  }
+
+  clearQueuedActions({ keepTarget = false } = {}) {
+    this.queue.missile = this.queue.flare = 0;
     this.queue.stunt = null;
+    if (!keepTarget) this.queue.nextTarget = false;
   }
 
   neutral({keepScore = false} = {}) {
     if (!keepScore) this.hud.clearScore();
     release();
     clearPadInput();
-    this.queue.missile = this.queue.flare = false;
-    this.queue.stunt = null;
+    this.clearQueuedActions();
     this.lockToggle = false;
+    if (this.localRound) {
+      this.localRound.neutralize();
+      if (this.duel) {
+        this.localFrameAt = null;
+        this.localRemainder = 0;
+      }
+    }
     if (this.room?.phase === 'playing') this.inputTick(true);
   }
 
   selectStunt(index) {
-    if (!this.playable() || !Number.isInteger(index) || index < 0 || index > 5) return false;
+    if (!this.playable() || this.self?.grounded || !Number.isInteger(index) || index < 0 || index > 5) return false;
     this.queue.stunt = index;
     return true;
+  }
+
+  queueWeapon(action) {
+    const capacity = this.timeline.latest?.weaponCapacity?.[action] ?? 1;
+    this.queue[action] = Math.min(this.queue[action] + 1, capacity);
   }
 
   control(code) {
@@ -652,8 +778,9 @@ class ClubClient {
     else if (this.steering()) {
       if (moveKeys.test(code)) {
         if (code !== 'KeyJ' && code !== 'TouchGun' || this.weapons()) keys.add(code);
-      } else if (code === 'KeyK' && this.weapons()) this.queue.missile = true;
-      else if (code === 'KeyN' && this.weapons()) this.queue.flare = true;
+      } else if (code === 'KeyK' && this.weapons()) this.queueWeapon('missile');
+      else if (code === 'KeyN' && this.weapons()) this.queueWeapon('flare');
+        else if (code === 'KeyT' && this.duel?.teamSize !== 1 && this.room.settings.mode === 'team') this.queue.nextTarget = true;
       else if (/^Digit[1-6]$/.test(code)) this.selectStunt(Number(code.at(-1)) - 1);
     }
     return true;
@@ -664,6 +791,13 @@ class ClubClient {
     const { target } = event;
     const code = actionForKey(event.code);
     if (target.closest?.('input,select,textarea,[contenteditable],#hintChoices')) return;
+    if (code === 'KeyR' && this.duel && this.panel.view !== 'duel-difficulty'
+      && !document.querySelector('dialog[open]:not(#clubPanel),#toolsMenu[open]')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat) this.startDuel();
+      return;
+    }
     if (code === 'Tab' && !(event.code === 'Tab' && event.shiftKey) && this.room?.phase === 'playing' && this.status === 'connected'
       && !document.querySelector('dialog[open],#toolsMenu[open],#hintChoices:not([hidden])')) {
       event.preventDefault();
@@ -712,7 +846,7 @@ class ClubClient {
     viewState.zoom = 1;
     viewState.first = true;
     refresh();
-    $('status').textContent = '多人飞行';
+    $('status').textContent = this.melee ? '百机大战' : this.duel ? '单人练习' : '多人飞行';
   }
 
   gamepad(pad, pressed, held, dt, axes) {
@@ -730,14 +864,16 @@ class ClubClient {
     padInput.x = flightX;
     padInput.y = flightY;
     padInput.boost = held(6);
+    padInput.brake = held(14);
     padInput.gun = this.weapons() && held(7);
     if (pressed(6)) this.rumble?.('boost');
     if (pressed(1)) this.cameraMode('cycle');
     if (pressed(2)) this.cameraMode(4);
     if (pressed(3)) $('stuntToggle').click();
-    if (pressed(4) && this.weapons()) this.queue.flare = true;
-    if (pressed(5) && this.weapons()) this.queue.missile = true;
+    if (pressed(15) && this.weapons()) this.queueWeapon('flare');
+    if (pressed(5) && this.weapons()) this.queueWeapon('missile');
     if (pressed(11) && this.room.settings.mode === 'team') this.lockToggle = !this.lockToggle;
+        if (pressed(10) && this.duel?.teamSize !== 1 && this.room.settings.mode === 'team') this.queue.nextTarget = true;
     viewState.orbit -= lookX * dt * 1.72;
     viewState.elevation = clamp(viewState.elevation + lookY * dt * 1.075, -.43, .85);
     return true;
@@ -751,7 +887,8 @@ class ClubClient {
     if (this.room?.phase !== 'playing' || this.status !== 'connected') return;
     this.neutral();
     const alive = Boolean(this.self?.alive);
-    const flight = { alive, alternatives: alive ? 0 : this.teammates().length };
+    const flight = { alive, grounded: this.self?.grounded, showBrake: this.showBrake,
+      alternatives: alive ? 0 : this.teammates().length };
     this.panel.match(this.room, this.timeline.latest?.players ?? this.room.members, this.playerId, flight);
   }
 
@@ -765,7 +902,7 @@ class ClubClient {
   teammates() {
     const self = this.self;
     if (!self || this.room.settings.mode !== 'team') return [];
-    return this.timeline.latest.players.filter(p => p.id !== self.id && p.team === self.team && p.alive && p.connected);
+    return this.timeline.latest.players.filter(p => p.id !== self.id && (this.melee || p.team === self.team) && p.alive && p.connected);
   }
 
   spectate(direction) {
@@ -778,8 +915,9 @@ class ClubClient {
 
   hudAction(action) {
     if (action === 'match-menu') this.openMatch();
-    else if (action === 'flare' && this.steering()) this.queue.flare = true;
+    else if (action === 'flare' && this.steering()) this.queueWeapon('flare');
     else if (action === 'lock' && this.steering()) this.lockToggle = !this.lockToggle;
+    else if (action === 'nextTarget' && this.steering()) this.queue.nextTarget = true;
     else if (action === 'spectate-prev') this.spectate(-1);
     else if (action === 'spectate-next') this.spectate(1);
   }
@@ -787,6 +925,17 @@ class ClubClient {
   onEvent(event) {
     if (event.id <= this.lastEvent) return;
     this.lastEvent = event.id;
+    if (event.kind === 'pilot-joined') {
+      const name = event.playerId === this.playerId ? '你' : event.name ?? '飞行员';
+      const team = event.team === 'red' ? ' · ▲ 红队' : event.team === 'blue' ? ' · ● 蓝队' : '';
+      const message = `系统 · ${name}加入战局${team}`;
+      if (this.room.phase === 'countdown') {
+        this.countdownJoins.push(message);
+        if (this.countdownJoins.length > 4) this.countdownJoins.shift();
+        this.panel.countdownJoin(message);
+      } else if (this.room.phase === 'playing') this.hud.announce(message, 'system');
+      return;
+    }
     if (document.hidden) return;
     const players = this.timeline.latest?.players ?? [];
     const source = players.find(player => player.id === (event.sourceId ?? event.killerId ?? event.playerId));
@@ -795,7 +944,8 @@ class ClubClient {
     const where = Number.isFinite(event.x) ? this.visuals.position(event) : source ? this.visuals.position(source) : undefined;
     const local = event.playerId === this.playerId;
     const selfTarget = event.targetId === this.playerId;
-    const hearWorld = this.self?.alive || this.teammates().length;
+    const hearWorld = (this.self?.alive || this.teammates().length) &&
+      (!this.melee || !where || where.distanceToSquared(camera.position) < 180 ** 2);
     this.visuals.queue(event);
     switch (event.kind) {
       case 'start': this.sound?.('start'); break;
@@ -888,7 +1038,12 @@ class ClubClient {
       if (this.panel.dialog.open) silenceGroundAlert();
       return this.panel.dialog.open;
     }
-    const time = this.connection.serverNow();
+    const { localRound } = this;
+    const paused = localRound && (document.hidden || !document.hasFocus() ||
+      this.duel && (document.querySelector('dialog[open], #toolsMenu[open]') || uiState.wheel));
+    if (localRound && this.room.phase === 'playing') this.advanceLocalRound(localRound, now, paused);
+    const time = localRound ? localRound.time + this.localRemainder : this.connection.serverNow();
+    const rtt = localRound ? undefined : this.connection.rtt;
     if (this.room?.phase === 'countdown') {
       const second = Math.max(0, Math.ceil((this.room.countdownEndsAt - time) / 1000));
       if (second !== this.countdownSecond) {
@@ -903,25 +1058,28 @@ class ClubClient {
       sampleQuality(now, false);
       return true;
     }
-    sampleQuality(now, this.room.phase === 'playing');
+    const flying = this.room.phase === 'playing';
+    const active = flying && this.status === 'connected' && !paused;
+    sampleQuality(now, flying && !paused);
     const self = this.self;
-    const sampled = this.timeline.sample(this.room.phase === 'playing' && this.status === 'connected' ? time : snapshot.serverTime + 100);
+    const sampled = this.timeline.sample(this.room.phase === 'playing' && this.status === 'connected' ? time : snapshot.serverTime + 100,
+      this.melee ? flightStepMs : undefined);
     const teammates = !self?.alive ? this.teammates() : [];
     const watched = teammates.find(player => player.id === this.watchedId) ?? teammates[0];
     this.watchedId = watched?.id;
     const watchedPose = watched ? sampled.players.find(player => player.id === watched.id && player.lifeId === watched.lifeId) ?? watched : null;
-    const predicted = this.status === 'connected' && this.room.phase === 'playing'
-      ? this.timeline.predict(self, this.inputs(), time, this.connection.rtt) : self;
+    const sampledSelf = this.melee && self?.alive && sampled.players.find(player => player.id === self.id && player.lifeId === self.lifeId && player.alive);
+    const predicted = this.melee ? sampledSelf || self : active ? this.timeline.predict(self, this.inputs(), time, rtt) : self;
     this.visuals.draw({ snapshot, sampled, local: self, predicted, watched: watchedPose, room: this.room, dt, hud: this.hud, serverNow: time,
-      liveAudio: this.room.phase === 'playing' && this.status === 'connected' });
-    if (this.room.phase === 'playing') {
-      const mode = self?.alive ? '多人飞行' : '等待复飞';
+      liveAudio: active });
+    if (flying) {
+      const mode = self?.alive ? this.melee ? '百机大战' : this.duel ? '单人练习' : '多人飞行' : '等待复飞';
       if ($('status').textContent !== mode) $('status').textContent = mode;
       this.hud.update({ snapshot, room: this.room, self, now: time, watched, alternatives: teammates.length,
-        lock: keys.has('KeyL') || this.lockToggle, canFly: this.playable(), rtt: this.connection.rtt });
+          lock: keys.has('KeyL') || this.lockToggle, canFly: this.playable(), showBrake: this.showBrake, rtt });
       if (this.panel.view === 'match') this.panel.matchStats(snapshot.players, this.room, this.playerId,
         { alive: Boolean(self?.alive), alternatives: teammates.length });
-      this.missileAudio(self?.alive || watched ? sampled.projectiles : []);
+      this.missileAudio(!paused && (self?.alive || watched) ? sampled.projectiles : []);
     }
     return true;
   }
@@ -932,6 +1090,8 @@ let client;
 export function initClub(options = {}) { client ??= new ClubClient(options); }
 export function maybeOpenInvite() { client?.autoInvite(); }
 export function openLobby() { client?.openLobby(); }
+export function startPracticeDuel(difficulty, teamSize) { client?.startDuel(difficulty, teamSize); }
+export function startMeleeCombat(battle, entry, returnToWatch) { return client?.startMeleeCombat(battle, entry, returnToWatch); }
 export { clubActive };
 export function clubCanFly() { return client?.playable() ?? false; }
 export function clubHandlesControl(code) { return client?.control(code) ?? false; }

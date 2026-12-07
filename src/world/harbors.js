@@ -481,6 +481,7 @@ function placeMap(anchor, time) {
       g.userData.far = far;
     }
     placeTrees(g, anchor);
+    g.userData.updateAirport?.(anchor, time);
   }
   for (const l of outcrops) {
     l.g.position.set(

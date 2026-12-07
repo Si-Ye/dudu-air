@@ -47,7 +47,7 @@ body .metric span { font-size:0.625rem; }
 body #stuntWheel { --wheel:min(310px,calc(100vw - 20px),calc(100dvh - 20px)); position:fixed; inset:0; margin:auto; padding:0; width:var(--wheel); height:var(--wheel); max-width:none; max-height:none; overflow:visible; border:0; border-radius:50%; background:radial-gradient(circle,#183d43f2 0 23%,#173d43bd 24% 38%,#577673aa 39% 40%,#173d43ee 41% 70%,transparent 71%); color:#fff9e9; }
 #stuntWheel::backdrop { background:#0e263b69; backdrop-filter:blur(2px); }
 #stuntWheel .progress { display:none; }
-#wheelClose { position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%); width:54px; height:54px; padding:0; border:1px solid #a8c2b0; border-radius:50%; color:#f6dfae; background:#254e50; font:1.875rem/1 Arial; }
+#wheelClose { position:absolute; z-index:2; top:4px; right:4px; width:44px; height:44px; padding:0; border:1px solid #a8c2b0; border-radius:50%; color:#f6dfae; background:#254e50; font:1.5rem/1 Arial; }
 #stuntWheel .acts { display:block; position:absolute; inset:0; padding:0; overflow:visible; }
 #stuntWheel .act { --x:0;--y:-1; position:absolute; left:calc(50% + var(--x)*var(--wheel)*.32); top:calc(50% + var(--y)*var(--wheel)*.32); transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; box-sizing:border-box; width:72px; height:72px; min-height:0; padding:5px; border:1px solid #a7c7b3; border-radius:50%; font-size:0.6875rem; line-height:1.15; background:#214d50; color:#fff9e9; }
 #stuntWheel .act:nth-child(2) { --x:.866;--y:-.5; }

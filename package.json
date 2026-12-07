@@ -1,7 +1,7 @@
 {
   "name": "dudu-air",
   "private": true,
-  "version": "14.0.0",
+  "version": "15.0.0",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -10,12 +10,10 @@
     "dev": "vite --host 127.0.0.1",
     "build": "node scripts/build.mjs && node scripts/build-pages.mjs",
     "build:pages": "node scripts/build-pages.mjs --public",
-    "lan": "node server/index.mjs --v14 --lan",
-    "lan:local": "node server/index.mjs --v14",
-    "test:v14": "node tests/v14-browser.mjs",
-    "test": "node tests/offline.mjs",
-    "test:dev": "node tests/dev.mjs",
-    "test:flight": "node tests/simulation.mjs"
+    "lan": "node server/index.mjs --lan",
+    "lan:local": "node server/index.mjs",
+    "test": "node tests/v15-release-browser.mjs",
+    "test:flight": "node --test tests/shared-flight-v15.mjs tests/runway-flight.mjs tests/practice-duel.mjs tests/air-melee.mjs tests/challenge.mjs tests/input-bindings.mjs tests/club-server-simulation.mjs tests/club-client.mjs tests/club-results.mjs tests/v14-defense.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

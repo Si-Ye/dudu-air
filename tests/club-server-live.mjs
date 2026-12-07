@@ -77,23 +77,24 @@ test('new public game path accepts matching map pilots and reports map incompati
   }
 });
 
-test('2 through 8 clients receive legal teams and a racing last seat is atomic', async t => {
+test('2 through 10 clients receive legal teams and a racing last seat is atomic', async t => {
   const { client } = await launch(t);
-  const pilots = await Promise.all(Array.from({ length: 9 }, () => client()));
+  const pilots = await Promise.all(Array.from({ length: 11 }, () => client()));
   const host = pilots[0];
-  const { roomId } = await host.request('create', { name: '海风港湾', profile, settings: { capacity: 8 } });
+  assert.equal((await host.request('create', { name: '海风港湾', profile, settings: { capacity: 11 } })).code, 'invalid-settings');
+  const { roomId } = await host.request('create', { name: '海风港湾', profile, settings: { capacity: 10 } });
   assert.match(roomId, /^[A-Z0-9]{6}$/);
-  for (let i = 1; i < 7; i++) {
+  for (let i = 1; i < 9; i++) {
     const { type, room } = await pilots[i].request('join', { roomId, profile });
     assert.equal(type, 'joined');
     assert.equal(room.members.length, i + 1);
     assert.ok(Math.abs(room.members.filter(m => m.team === 'red').length - room.members.filter(m => m.team === 'blue').length) <= 1);
     assert.equal(new Set(room.members.map(m => m.name)).size, room.members.length);
   }
-  const racers = await Promise.all(pilots.slice(7).map(pilot => pilot.request('join', { roomId, profile })));
+  const racers = await Promise.all(pilots.slice(9).map(pilot => pilot.request('join', { roomId, profile })));
   assert.deepEqual(racers.map(m => m.type).sort(), ['error', 'joined']);
   assert.equal(racers.find(m => m.type === 'error').code, 'room-full');
-  assert.equal(racers.find(m => m.type === 'joined').room.members.length, 8);
+  assert.equal(racers.find(m => m.type === 'joined').room.members.length, 10);
 });
 
 test('private invitation, authorization and version checks reject invalid requests', async t => {
@@ -191,7 +192,7 @@ test('free flight reconnects with the same spent flare and wing rack, with token
 test('a room transfers hosts, releases expired seats and can launch successive rounds', async t => {
   const { client } = await launch(t, { countdownMs: 80, reconnectMs: 130 });
   const [host, guest, spare] = await Promise.all([client(), client(), client()]);
-  const { roomId } = await host.request('create', { name: '周六联飞', profile, settings: { mode: 'free', capacity: 3 } });
+  const { roomId } = await host.request('create', { name: '周六联飞', profile, settings: { mode: 'free', capacity: 3, allowLateJoin: true } });
   const { playerId, token, room } = await guest.request('join', { roomId, profile });
   assert.ok(room.members.every(member => member.team === null));
   await spare.request('join', { roomId, profile });
@@ -253,10 +254,10 @@ test('two independent clients join and fly via a local NIC with an HTTP entry', 
   assert.ok(localAddress, 'This host has no non-loopback IPv4 interface');
   const { base, endpoint, client } = await launch(t, { countdownMs: 70 }, localAddress.address);
   const response = await fetch(base);
-  assert.equal(response.status, 200, 'Build dist/pages-v14 before the LAN test');
+  assert.equal(response.status, 200, 'Build dist/pages-v15 before the LAN test');
   const markup = await response.text();
   assert.match(markup, /Dudu Air/);
-  assert.match(markup, /name="dudu-local-build" content="14"/);
+  assert.match(markup, /name="dudu-local-build" content="15"/);
   const { WebSocket: NodeSocket } = require('ws');
   const [first, second] = await Promise.all([client(endpoint, NodeSocket, { origin: base }), client()]);
   const { roomId } = await first.request('create', { name: '局域网测试', profile, settings: { mode: 'free' } });
@@ -270,19 +271,24 @@ test('two independent clients join and fly via a local NIC with an HTTP entry', 
   t.diagnostic('HTTP and two WebSocket clients used one non-loopback IPv4 interface from the same Windows host.');
 });
 
-const measurementCounts = (process.env.DUDU_STRESS_CLIENTS ?? '8').split(',').map(Number);
+const measurementCounts = (process.env.DUDU_STRESS_CLIENTS ?? '10').split(',').map(Number);
 const longRun = Number(process.env.DUDU_STRESS_SECONDS ?? 8.5);
 
 if (process.env.DUDU_STRESS_PUBLIC === '1') {
-  test('public ESA eight-player team match', {timeout:110_000}, async t => {
+  test('eight-player team match on the configured V15 host', {timeout:110_000}, async t => {
     const count = 8;
     const { WebSocket: NodeSocket } = require('ws');
-    const endpoint = process.env.DUDU_TEST_ENDPOINT || 'wss://duduair-ws.syyun.space/ws';
-    const pilots = Array.from({ length: count }, () => connect(endpoint, t, NodeSocket, {origin:'https://si-ye.github.io'}, true));
-    await Promise.all(pilots.map(p => p.take(m => m.type === 'hello' && m.v === version, 15000)));
+    const endpoint = process.env.DUDU_TEST_ENDPOINT;
+    const origin = process.env.DUDU_TEST_PAGE;
+    assert.ok(endpoint && origin, 'Set DUDU_TEST_ENDPOINT and DUDU_TEST_PAGE for the V15 test host');
+    const pilots = Array.from({ length: count }, () => connect(endpoint, t, NodeSocket, { origin: new URL(origin).origin }, true));
+    for (const pilot of pilots) {
+      const hello = await pilot.take(m => m.type === 'hello' && m.v === version, 15000);
+      assert.equal(hello.worldVersion, WORLD_VERSION);
+    }
     const host = pilots[0];
     const password = randomBytes(12).toString('hex');
-    const room = await host.request('create', { name: 'V13 公网压力验收', profile,
+    const room = await host.request('create', { name: 'V15 公网压力验收', profile,
       settings: { private:true, password, mode:'team', capacity:count, killTarget:100 } });
     assert.equal(room.type, 'joined');
     for (const pilot of pilots.slice(1)) assert.equal((await pilot.request('join',{roomId:room.roomId,profile,password})).type,'joined');
@@ -313,7 +319,7 @@ if (process.env.DUDU_STRESS_PUBLIC === '1') {
 }
 
 for (const count of measurementCounts) {
-  const duration = (count === 8 ? longRun : Math.min(longRun, 12)) * 1000;
+  const duration = (count >= 8 ? longRun : Math.min(longRun, 12)) * 1000;
   test(`real WebSocket combat load with ${count} clients and emulated latency`, { timeout: duration + 15_000 }, async t => {
     const { client, address, server } = await launch(t, { countdownMs: 100 });
     const delays = [50, 100, 200];
@@ -351,12 +357,16 @@ for (const count of measurementCounts) {
     assert.ok(seq >= (duration / 1000) * 28);
     assert.ok(metrics.tick - firstTick >= Math.floor(elapsed * 27));
     assert.ok(metrics.tickP95Ms < 20, 'tick computation exceeded the 30 Hz budget');
-    assert.ok(metrics.bytesPerSecond > 0 && metrics.bytesPerSecond < 2_000_000, JSON.stringify(metrics));
+    // This aggregate includes the same snapshot once per recipient. Retain the
+    // eight-seat application budget per recipient when exercising ten seats.
+    const applicationBudget = Math.max(8, count) * 250_000;
+    assert.ok(metrics.bytesPerSecond > 0 && metrics.bytesPerSecond < applicationBudget, JSON.stringify(metrics));
     assert.ok(metrics.wireBytesPerSecond > 0 && metrics.wireBytesPerSecond < metrics.bytesPerSecond * 0.5, JSON.stringify(metrics));
     for (const pilot of clients) {
       const snapshots = pilot.messages.filter(m => m.type === 'snapshot').map(m => m.snapshot);
       assert.ok(snapshots.length >= (duration / 1000) * 12);
       assert.ok(snapshots.every(s => s.players.length === count));
+      assert.equal(snapshots[0].players.filter(player => player.team === 'red').length, Math.ceil(count / 2));
       assert.ok(snapshots.slice(1).every((s, i) => s.tick > snapshots[i].tick));
       const latest = snapshots.at(-1);
       assert.ok(latest.players.every(p => p.ack >= seq - 10));

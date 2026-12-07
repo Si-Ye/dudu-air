@@ -53,13 +53,16 @@ const points = new T.Points(geo,new T.ShaderMaterial({
       vec3 color=vec3(1.,.30,.035)*tail+vec3(1.,.90,.65)*core*1.8;
       gl_FragColor=vec4(color,energy*(1.-radius));
     }`,
-  transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
+  transparent:true,depthWrite:false,toneMapped:false,
+  // Flare light adds radiance while preserving the reflection's surface coverage.
+  blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,
+  blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
 }));
 points.name='干扰弹光迹';
 points.frustumCulled=false;
 points.visible=false;
 scene.add(points);
-let cursor=0, available=true;
+let cursor = 0, soloRelease = 0;
 
 function burst(source) {
   const pairs=[1,2,3][quality.level] ?? 2;
@@ -76,14 +79,15 @@ function burst(source) {
   points.visible=true;
 }
 
-export function emitFlares(source, lifeId, seconds=FLARE_RELEASE_SECONDS) {
-  if (!(seconds>0) || !source?.visible || completed.get(source) === lifeId) return;
-  const active=emitters.get(source);
-  if(active?.lifeId===lifeId) {
-    active.remaining=Math.min(active.remaining,seconds);
+export function emitFlares(source, release, seconds = FLARE_RELEASE_SECONDS) {
+  if (!(seconds > 0) || !source?.visible || (completed.get(source) ?? -Infinity) >= release) return;
+  const active = emitters.get(source);
+  if (active?.release > release) return;
+  if (active?.release === release) {
+    active.remaining = Math.min(active.remaining, seconds);
     return;
   }
-  emitters.set(source,{lifeId,remaining:Math.min(seconds,FLARE_RELEASE_SECONDS),pulse:.19});
+  emitters.set(source, { release, remaining: Math.min(seconds, FLARE_RELEASE_SECONDS), pulse: .19 });
   burst(source);
 }
 
@@ -92,7 +96,7 @@ export function updateFlares(dt) {
   for(const [source,emitter] of emitters) {
     emitter.remaining-=dt;
     if(!source.visible || !source.parent || emitter.remaining<=0) {
-      if (emitter.remaining <= 0) completed.set(source, emitter.lifeId);
+      if (emitter.remaining <= 0) completed.set(source, emitter.release);
       emitters.delete(source);
       continue;
     }
@@ -140,20 +144,15 @@ export function clearFlares() {
   geo.setDrawRange(0,0);
 }
 
-export function showSoloCharge() {
-  const button=document.getElementById('soloFlare');
-  button.dataset.spent=String(!available);
-  button.title='干扰弹 '+(available?'1/1':'0/1')+'（'+keyLabel('KeyN')+'）';
-  button.setAttribute('aria-label',button.title);
+export function labelSoloFlare() {
+  const button = document.getElementById('soloFlare');
+  const key = keyLabel('KeyN');
+  button.title = `干扰弹 ∞（${key}）`;
+  button.setAttribute('aria-label', `无限干扰弹（${key}）`);
 }
-export function resetSoloFlare(){
-  clearFlares();
-  available=true;
-  showSoloCharge();
-}
-export function soloFlare(){
-  if(clubActive()||!available||!airborne()||!flightState.playing||document.querySelector('dialog[open]'))return;
-  available=false;emitFlares(rig,0);playSound('flare');
-  showSoloCharge();
-  feedback('干扰弹已释放 · 0/1');
+export function soloFlare() {
+  if (clubActive() || !airborne() || !flightState.playing || document.querySelector('dialog[open]')) return;
+  emitFlares(rig, ++soloRelease);
+  playSound('flare');
+  feedback('干扰弹已释放 · ∞');
 }

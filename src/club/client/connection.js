@@ -1,10 +1,10 @@
 import { PROTOCOL_VERSION, RECONNECT_MS, ROOM_CODE, WORLD_VERSION } from '../shared/protocol.js';
 
-const SESSION_KEY = 'dudu-air-v13-club-seat';
+const SESSION_KEY = 'dudu-air-v15-club-seat';
 const SEAT_TOKEN = /^[\w-]{43}$/;
 const SEAT_TYPES = new Set(['create', 'join', 'resume']);
 const WORLD_MISMATCH = '服务器与当前游戏的地图版本不同。请从对应版本的游戏入口重新连接。';
-export const PUBLIC_GAME_PAGE = 'https://si-ye.github.io/dudu-air/';
+export const PUBLIC_GAME_PAGE = 'https://si-ye.github.io/dudu-air/v15/';
 
 export function roomCode(value) {
   const code = String(value ?? '').trim().toUpperCase();
@@ -198,6 +198,7 @@ export class ClubConnection {
         clearTimeout(this.timer);
         this.retryOpening = false;
         this.open = true;
+        this.roomOptions = message.roomOptions ?? null;
         if (Number.isFinite(serverTime)) this.offset = serverTime - Date.now();
         if (this.seat) {
           this.send('resume', { roomId: this.seat.roomId, token: this.seat.token });
@@ -332,6 +333,7 @@ export class ClubConnection {
     const socket = this.socket;
     this.socket = null;
     this.open = false;
+    this.roomOptions = null;
     this.seatRequest = null;
     this.leaveRequest = null;
     this.pendingPing = null;

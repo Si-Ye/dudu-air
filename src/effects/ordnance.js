@@ -20,6 +20,7 @@ const exhaustMaterial = new T.ShaderMaterial({
 export function projectileModel(missile) {
   if (!missile) return new T.Mesh(tracerShape, tracerMaterial);
   const model = new T.Group();
+  model.name = '飞行导弹';
   model.add(makeMissileAirframe());
   const flame = new T.Mesh(flameShape, glow);
   flame.name = '尾焰';

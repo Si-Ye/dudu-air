@@ -66,7 +66,9 @@ export class ClubHud {
       if (event.target.closest('#hintChoices')) this.clearScore();
     });
     this.lock = commands.querySelector('[data-hud="lock"]');
+    this.nextTarget = commands.querySelector('[data-hud="nextTarget"]');
     this.flare = commands.querySelector('[data-hud="flare"]');
+    this.brake = commands.querySelector('#runwayBrake');
     commands.addEventListener('click', e => {
       const button = e.target.closest('[data-hud]');
       if (button && !button.hidden && !button.disabled) actions(button.dataset.hud);
@@ -102,7 +104,8 @@ export class ClubHud {
     this.root.hidden = true;
     this.inputSettings = null;
     this.inputFlight = null;
-    this.lock.hidden = this.flare.hidden = true;
+    this.nextTarget.hidden = this.lock.hidden = this.flare.hidden = true;
+    this.brake.hidden = true;
     this.feed = [];
     this.noticeUntil = 0;
     this.elements.clubCombatNotice.hidden = true;
@@ -126,7 +129,8 @@ export class ClubHud {
     }));
     if (document.body.classList.contains('club-active')) {
       document.getElementById('phase').textContent = !this.inputFlight.alive ? '等待复飞'
-        : this.inputSettings.mode === 'team' ? '团队对抗' : '自由联飞';
+        : this.inputFlight.melee ? '百机大战' : this.inputFlight.practice ? '单人练习赛'
+          : this.inputSettings.mode === 'team' ? '团队对抗' : '自由联飞';
     }
   }
 
@@ -139,8 +143,8 @@ export class ClubHud {
     this.text('clubCombatNotice', text);
   }
 
-  announce(text) {
-    this.feed.unshift({ text, end: performance.now() + 6_000 });
+  announce(text, tone = '') {
+    this.feed.unshift({ text, tone, end: performance.now() + 6_000 });
     if (this.feed.length > 4) this.feed.pop();
     this.paintFeed();
   }
@@ -149,12 +153,14 @@ export class ClubHud {
     this.elements.clubKillFeed.replaceChildren(...this.feed.map(item => {
       const element = document.createElement('li');
       element.textContent = item.text;
+      if (item.tone) element.dataset.tone = item.tone;
       return element;
     }));
   }
 
   radar(entities, ref, camera, mode, selectedTarget, allowMarkers) {
     const active = new Set();
+    const candidates = [];
     const touchLayout = coarse.matches || getInputDevice() === 'touch';
     let upperInset = camera.aspect < .85 ? .51 : .55;
     let lowerInset = -.72;
@@ -178,7 +184,7 @@ export class ClubHud {
     camera.getWorldDirection(this.look);
     if (allowMarkers) for (const { id, name, team, position, alive } of entities) {
       if (!alive || id === ref.id) continue;
-      const isEnemy = mode === 'team' && team !== ref.team;
+      const isEnemy = mode === 'melee' || mode === 'team' && team !== ref.team;
       const range = position.distanceTo(ref.position);
       if (range > (isEnemy ? 240 : 400)) continue;
       active.add(id);
@@ -202,24 +208,68 @@ export class ClubHud {
       const x = Math.max(-.85, Math.min(.85, rawX));
       const y = Math.max(lowerInset, Math.min(upperInset, rawY));
       const percent = 50 + x * 50;
-      marker.style.left = `${percent}%`;
-      marker.style.top = `${50 - y * 50}%`;
-      marker.style.setProperty('--club-marker-shift', touchLayout ? `${-percent}%` : '-50%');
+      const selected = selectedTarget === id;
       marker.dataset.relation = isEnemy ? 'enemy' : 'friend';
-      marker.dataset.selected = String(selectedTarget === id);
+      marker.dataset.selected = String(selected);
       const horizontal = touchLayout && !behind && sideEdge !== verticalEdge ? sideEdge : Math.abs(rawX / .85) > Math.abs(rawY / .72);
       const pointer = !edge ? '' : horizontal ? (rawX > 0 ? ' →' : ' ←') : (rawY > 0 ? ' ↑' : ' ↓');
       const read = `${isEnemy ? '▲' : '●'} ${name} · ${Math.round(range * 8)} m${pointer}`;
       if (marker.textContent !== read) marker.textContent = read;
+      candidates.push({ marker, x: percent, y: 50 - y * 50, range, selected, edge, enemy: isEnemy });
     }
+    this.placeMarkers(candidates, touchLayout, upperInset, lowerInset);
     for (const [id, element] of this.markers) if (!active.has(id)) {
       element.remove();
       this.markers.delete(id);
     }
   }
 
-  update({ snapshot, room, self, now, watched, alternatives, lock, canFly, rtt }) {
+  placeMarkers(candidates, touch, upperInset, lowerInset) {
+    const crowded = candidates.length > 4;
+    const width = crowded ? this.root.clientWidth : 0, height = crowded ? this.root.clientHeight : 0;
+    const used = [];
+    if (width && height) {
+      for (const entry of candidates) {
+        entry.width = entry.marker.offsetWidth + 4;
+        entry.height = entry.marker.offsetHeight + 4;
+      }
+      candidates.sort((a, b) => Number(b.selected) - Number(a.selected) || Number(a.edge) - Number(b.edge) ||
+        Number(b.enemy) - Number(a.enemy) || a.range - b.range);
+    }
+    for (const { marker, x, y, width: labelWidth, height: labelHeight } of candidates) {
+      let top = y;
+      let shown = true;
+      if (width && height) {
+        const anchor = touch ? x / 100 : .5;
+        const left = x / 100 * width - labelWidth * anchor;
+        const desired = y / 100 * height;
+        const min = (1 - upperInset) * height / 2;
+        const max = (1 - lowerInset) * height / 2;
+        const row = [0, 1, -1, 2, -2, 3, -3].find(index => {
+          const center = desired + index * labelHeight;
+          return center >= min - .1 && center <= max + .1 && used.every(other =>
+            left + labelWidth <= other.left || left >= other.right ||
+            Math.abs(center - other.center) >= (labelHeight + other.height) / 2);
+        });
+        shown = row !== undefined;
+        if (shown) {
+          const center = desired + row * labelHeight;
+          top = center * 100 / height;
+          used.push({ center, left, right: left + labelWidth, height: labelHeight });
+        }
+      }
+      marker.style.visibility = shown ? '' : 'hidden';
+      marker.style.left = `${x}%`;
+      marker.style.top = `${top}%`;
+      marker.style.setProperty('--club-marker-shift', touch ? `${-x}%` : '-50%');
+    }
+  }
+
+  update({ snapshot, room, self, now, watched, alternatives, lock, canFly, showBrake, rtt }) {
     const teamMode = room.settings.mode === 'team';
+    const practice = Boolean(room.practice);
+    const melee = Boolean(room.melee);
+    const oneOnOne = practice && room.teamSize === 1;
     const el = this.elements;
     this.root.hidden = false;
     this.root.dataset.mode = room.settings.mode;
@@ -227,9 +277,11 @@ export class ClubHud {
     const alive = Boolean(self?.alive);
     const observers = alive ? 0 : Math.min(2, alternatives ?? 0);
     if (this.inputSettings?.mode !== room.settings.mode || this.inputSettings?.showWeapons !== room.settings.showWeapons
-      || this.inputFlight?.alive !== alive || this.inputFlight?.alternatives !== observers) {
+      || this.inputFlight?.alive !== alive || this.inputFlight?.alternatives !== observers ||
+      this.inputFlight?.practice !== practice || this.inputFlight?.oneOnOne !== oneOnOne || this.inputFlight?.melee !== melee) {
       this.inputSettings = room.settings;
-      this.inputFlight = { alive, alternatives: observers };
+      this.inputFlight = { alive, alternatives: observers, practice, oneOnOne, melee };
+      el.clubScore.setAttribute('aria-label', melee ? '百机大战，按住查看战绩' : practice ? '练习赛比分，按住查看战绩' : '队伍比分，按住查看战绩');
       this.inputHint();
     }
     const time = performance.now();
@@ -244,22 +296,28 @@ export class ClubHud {
     el.clubCombatRead.hidden = !alive || (!teamMode && room.settings.showWeapons === false);
     const weapons = teamMode || room.settings.showWeapons !== false;
     this.flare.hidden = !self?.alive || !weapons;
+    this.brake.hidden = !alive || !(showBrake || self.grounded || self.gearDown || !teamMode);
+    this.brake.disabled = !canFly;
     this.lock.hidden = !self?.alive || !teamMode;
-    el.clubCross.hidden = !self?.alive || (!teamMode && room.settings.showWeapons === false);
-    this.lock.disabled = !canFly;
+    this.nextTarget.hidden = this.lock.hidden || oneOnOne || !self.airLock;
+    el.clubCross.hidden = !self?.alive || teamMode || room.settings.showWeapons === false;
+    this.lock.disabled = this.nextTarget.disabled = !canFly;
     this.lock.setAttribute('aria-pressed', String(lock));
     this.flare.disabled = !canFly || !self?.flare;
     if (!el.clubScoreboard.hidden) {
       this.text('scoreTitle', teamMode ? '对局战绩' : '联飞名册');
-      this.text('scoreSummary', teamMode ? `红队 ${snapshot.score?.red ?? 0}  /  ${snapshot.score?.blue ?? 0} 蓝队` : snapshot.players.length + ' 人');
+      this.text('scoreSummary', teamMode && !melee ? `${oneOnOne ? '你' : '红队'} ${snapshot.score?.red ?? 0}  /  ${snapshot.score?.blue ?? 0} ${oneOnOne ? '教练机' : '蓝队'}` : snapshot.players.length + ' 人');
       updateScoreTable(el.scoreRoster, snapshot.players, room, self?.id);
     }
-    this.text('clubScoreRed', `▲ ${snapshot.score?.red ?? 0}`);
-    this.text('clubScoreBlue', `${snapshot.score?.blue ?? 0} ●`);
-    const remaining = Number.isFinite(snapshot.endsAt) ? clockText(secondsLeft(snapshot.endsAt, now)) : '不限时';
+    this.text('clubScoreRed', melee ? `击落 ${self?.kills ?? 0}` : `${oneOnOne ? '你' : '▲'} ${snapshot.score?.red ?? 0}`);
+    this.text('clubScoreBlue', melee ? `AI ${snapshot.players.length - 1}` : `${snapshot.score?.blue ?? 0} ${oneOnOne ? '教练机' : '●'}`);
+    const timer = Number.isFinite(snapshot.endsAt) ? clockText(secondsLeft(snapshot.endsAt, now)) : '';
+    const remaining = melee ? '自由混战' : practice ? [timer, `先到 ${room.settings.killTarget} 分`].filter(Boolean).join(' · ') : timer || '不限时';
     this.text('clubClock', remaining);
     this.text('clubFreeCount', `· ${snapshot.players.length} / ${room.settings.capacity} 人`);
-    this.text('clubSquad', `${teamMode ? teamLabel(self?.team) + ' · ' : ''}${zoneLabel(room.settings.zone)}${Number.isFinite(rtt) ? ` · ${rtt} ms` : ''}`);
+    const squad = melee ? room.name : practice ? [oneOnOne ? '' : `${room.teamSize} 对 ${room.teamSize}`, room.difficultyLabel].filter(Boolean).join(' · ')
+      : teamMode ? teamLabel(self?.team) : '';
+    this.text('clubSquad', `${squad ? squad + ' · ' : ''}${zoneLabel(room.settings.zone)}${Number.isFinite(rtt) ? ` · ${rtt} ms` : ''}`);
     const hp = self?.hp ?? 0;
     this.text('clubHp', String(Math.ceil(hp)));
     if (el.clubHpBar.value !== hp) el.clubHpBar.value = hp;
@@ -277,15 +335,20 @@ export class ClubHud {
     const loading = self?.missileMounts?.[nextIndex] === false;
     const racks = self?.missileMounts ?? self?.missileMountReadyAt?.map(ready => ready <= now);
     this.text('clubMissileCount', racks ? racks.filter(Boolean).length + '/' + racks.length : '—');
-    this.text('clubMissileState', cooldown ? `${rackReadyAt > now ? '装填' : '冷却'} ${cooldown}s` : loading ? '装填中' : nextWing + '就绪');
+    const refilling = snapshot.weaponCapacity && racks?.includes(false);
+    if (refilling) {
+      const nextRefill = Math.min(...self.missileMountReadyAt.filter((_, i) => !racks[i]));
+      const refillSeconds = secondsLeft(nextRefill, now);
+      this.text('clubMissileState', refillSeconds ? `装填 ${refillSeconds}s` : '装填中');
+    } else {
+      this.text('clubMissileState', cooldown ? `${rackReadyAt > now ? '装填' : '冷却'} ${cooldown}s`
+        : loading ? '装填中' : nextWing + '就绪');
+    }
     const flares = self?.flare ?? 0;
-    this.text('clubFlareCount', flares + '/1');
+    this.text('clubFlareCount', flares + '/' + (snapshot.weaponCapacity?.flare ?? 1));
     this.text('clubFlareState', self?.flareUntil > now ? `释放中 ${secondsLeft(self.flareUntil, now)}s` : flares ? '待命' : '已耗尽');
-    const threat = !self?.alive ? '' : self.threats?.length ? '导弹来袭 · 使用干扰弹'
+    const threat = !self?.alive ? '' : self.threats?.length ? (flares ? '导弹来袭 · 使用干扰弹' : '导弹来袭')
       : self.lockedBy?.length ? '敌机正在锁定你'
-      : self.lockProgress >= 1 ? '锁定完成'
-      : self.lockProgress > 0 ? `正在锁定 ${Math.round(self.lockProgress * 100)}%`
-      : lock && teamMode ? '搜索敌机'
       : self.protectionUntil > now ? `起飞保护 · ${secondsLeft(self.protectionUntil, now)} 秒` : '';
     el.clubThreat.hidden = !threat;
     const danger = Boolean(self?.threats?.length || self?.lockedBy?.length);
@@ -298,10 +361,13 @@ export class ClubHud {
     this.text('clubBoundary', boundary);
     el.clubSpectator.hidden = Boolean(self?.alive);
     if (!self?.alive) {
-      const respawn = self?.respawnAt > now ? `复飞倒计时 ${secondsLeft(self.respawnAt, now)} 秒` : '等待服务器复飞';
+      const respawn = self?.respawnAt > now ? `复飞倒计时 ${secondsLeft(self.respawnAt, now)} 秒` : practice || melee ? '等待复飞' : '等待服务器复飞';
       this.text('clubRespawn', respawn);
-      this.text('clubWatch', watched ? `观战队友 · ${watched.name}` : '航区观察镜头');
-      for (const button of el.clubSpectator.querySelectorAll('button')) button.disabled = alternatives < 2;
+      this.text('clubWatch', watched ? `${melee ? '观战' : '观战队友'} · ${watched.name}` : '航区观察镜头');
+      for (const [index, button] of [...el.clubSpectator.querySelectorAll('button')].entries()) {
+        button.disabled = alternatives < 2;
+        button.setAttribute('aria-label', `观战${index ? '下一位' : '上一位'}${melee ? '飞行员' : '队友'}`);
+      }
     }
   }
 }

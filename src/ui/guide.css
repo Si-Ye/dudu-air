@@ -1,7 +1,7 @@
-#guide.guideManual {
+:is(#guide, #tutorialDialog).guideManual {
   --stage-dialog-width: 900px;
   --guide-edge: clamp(15px, 3vw, 31px);
-  width: min(900px, calc(var(--stage-width, 100dvw) - 28px - var(--stage-safe-left) - var(--stage-safe-right)));
+  width: min(var(--stage-dialog-width), calc(var(--stage-width, 100dvw) - 28px - var(--stage-safe-left) - var(--stage-safe-right)));
   max-height: min(790px, calc(var(--stage-height, 100dvh) - 28px - var(--stage-safe-top) - var(--stage-safe-bottom)));
   min-width: 0;
   padding: 0;
@@ -13,8 +13,8 @@
   box-shadow: var(--ui-paper-edge);
   font-family: var(--deck-font);
 }
-#guide.guideManual[open] { display: flex; flex-direction: column; }
-#guide.guideManual .guideHead {
+:is(#guide, #tutorialDialog).guideManual[open] { display: flex; flex-direction: column; }
+:is(#guide, #tutorialDialog).guideManual .guideHead {
   position: static;
   flex: none;
   display: grid;
@@ -28,14 +28,14 @@
   border: 0;
   border-bottom: 1px solid var(--theme-border);
 }
-#guide.guideManual h2 {
+:is(#guide, #tutorialDialog).guideManual h2 {
   margin: 2px 0 0;
   font-size: calc(clamp(21px, 2.35vw, 33px) * var(--ui-text-scale,1));
   line-height: 1.15;
 }
-#guide.guideManual .guideHead form { float: none; margin: 0; }
-#guide.guideManual .guideHead button { min-height: 44px; }
-#guide.guideManual button.guideClose {
+:is(#guide, #tutorialDialog).guideManual .guideHead form { float: none; margin: 0; }
+:is(#guide, #tutorialDialog).guideManual .guideHead button { min-height: 44px; }
+:is(#guide, #tutorialDialog).guideManual button.guideClose {
   display: grid;
   place-items: center;
   width: 44px;
@@ -67,8 +67,8 @@
   color: var(--theme-on-selected);
   background: var(--theme-selected);
 }
-#guide.guideManual :focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 2px; }
-#guide.guideManual .guidePages {
+:is(#guide, #tutorialDialog).guideManual :focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 2px; }
+:is(#guide, #tutorialDialog).guideManual .guidePages {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
@@ -152,6 +152,56 @@
 #guide.guideManual .guideScroll button { min-height: 44px; }
 #guide.guideManual .guideScroll [aria-disabled=true] { color: var(--theme-muted); }
 @media (max-height: 460px) {
-  #guide.guideManual .guideHead { padding-top: 9px; row-gap: 3px; }
-  #guide.guideManual h2 { margin-top: 8px; }
+  :is(#guide, #tutorialDialog).guideManual .guideHead { padding-top: 9px; row-gap: 3px; }
+  :is(#guide, #tutorialDialog).guideManual h2 { margin-top: 8px; }
 }
+
+#tutorialDialog.guideManual { --stage-dialog-width: 560px; }
+#tutorialDialog.guideManual .guideHead { padding-bottom: 12px; }
+#tutorialDialog.guideManual .guideHead:has(#duelLevelBack:not([hidden])) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+#tutorialDialog.guideManual .guidePages { padding-bottom: clamp(15px, 3vh, 25px); }
+#tutorialDialog .tutorialLessons, .duelLevelOptions { display: grid; gap: 9px; }
+#tutorialDialog .tutorialLessons[hidden] { display: none; }
+#tutorialDialog .tutorialLessons button, :is(#tutorialDialog, #clubPanel) .duelLevelOptions button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 55px;
+  padding: 9px 11px;
+  text-align: start;
+}
+#tutorialDialog .tutorialLessons svg {
+  width: 1.6em;
+  height: 1.6em;
+  fill: none;
+  stroke: var(--theme-selected);
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#tutorialDialog .tutorialLessons strong, .duelLevelOptions strong { display: block; font-size: .96em; }
+#tutorialDialog .tutorialLessons small, .duelLevelOptions small { display: block; margin-top: 3px; color: var(--theme-muted); line-height: 1.4; }
+#duelDifficulty > p { margin: 0 0 10px; color: var(--theme-muted); font-size: .85rem; }
+#duelLevelBack { min-height: 44px; padding-inline: 8px; white-space: nowrap; }
+#clubPanel .duelLevelOptions button[aria-current="true"] { border-color: var(--theme-focus); }
+.duelLevelOptions .duelLevelMeter {
+  display: grid;
+  grid-template-columns: repeat(3, 5px);
+  align-items: end;
+  justify-content: center;
+  gap: 2px;
+  width: 1.6em;
+  height: 18px;
+  color: var(--theme-selected);
+}
+.duelLevelMeter i { height: 6px; border: 1px solid currentColor; border-radius: 1px; }
+.duelLevelMeter i:nth-child(2) { height: 11px; }
+.duelLevelMeter i:nth-child(3) { height: 16px; }
+.duelLevelMeter i:first-child,
+[data-duel-level="standard"] .duelLevelMeter i:nth-child(2),
+[data-duel-level="ace"] .duelLevelMeter i { background: currentColor; }

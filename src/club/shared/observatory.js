@@ -5,6 +5,17 @@ export const OBSERVATORY = Object.freeze({
   z: -351,
 });
 
+export const OBSERVATORY_MEADOW = Object.freeze({
+  name: '星岬草地', x: -704, z: -368, angle: 146.25 * Math.PI / 180, halfLength: 50, halfWidth: 10, height: 23.455,
+});
+
+export function meadowDistance(x, z) {
+  const { x: cx, z: cz, angle, halfLength, halfWidth } = OBSERVATORY_MEADOW;
+  const dx = x - cx, dz = z - cz;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  return Math.max(Math.abs(dx * cos + dz * sin) - halfLength, Math.abs(dz * cos - dx * sin) - halfWidth);
+}
+
 function box(id, label, x, y, z, width, height, depth, pitch = 0) {
   return { id, label, x, y, z, width, height, depth, pitch };
 }

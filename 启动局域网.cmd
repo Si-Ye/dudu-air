@@ -6,7 +6,7 @@ if not exist "server\node_modules\ws\package.json" (
   call npm ci --prefix server --omit=dev
   if errorlevel 1 exit /b 1
 )
-if not exist "dist\pages-v14\index.html" (
+if not exist "dist\pages-v15\index.html" (
   call npm ci
   if errorlevel 1 exit /b 1
   call npm run build

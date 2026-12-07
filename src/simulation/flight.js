@@ -3,7 +3,6 @@ import {
   durations,
   forward,
   forwardVec,
-  keys,
   names,
   origin,
   velocity,
@@ -16,7 +15,7 @@ import { actDrift, airWind, windAt, windWork } from '../world/wind.js';
 import { buzz, feedback, playSound } from '../ui/feedback.js';
 import { refresh } from '../ui/instruments.js';
 import * as T from 'three';
-import { horizontalInput, verticalInput } from '../ui/joystick.js';
+import { pilotFlightInput } from '../ui/joystick.js';
 import { placeMap } from '../world/harbors.js';
 import { beforeP, beforeQ, contact, terrainAt } from '../world/collision.js';
 import { rescue } from '../models/parachutist.js';
@@ -24,8 +23,8 @@ import { beginImpact } from '../effects/impact.js';
 import { Autopilot } from './autopilot.js';
 import { autopilotElevation } from './autopilot-world.js';
 import { sampleAct } from '../club/shared/stunts.js';
-import { CRUISE as cruise, nextAirspeed, rotateManual, updateThrottle } from '../club/shared/flight.js';
-import { padInput } from '../state/gamepad.js';
+import { challenge } from '../state/challenge.js';
+import { CRUISE as cruise, nextAirspeed, stepFlight, updateThrottle } from '../club/shared/flight.js';
 import { clubActive } from '../club/client/mode.js';
 
 function captureAttitude() {
@@ -39,7 +38,7 @@ function captureAttitude() {
 }
 
 function beginAct(i, automatic = false) {
-  if (clubActive() || !airborne() || (!automatic && flightState.mode === 'autopilot')) return;
+  if (clubActive() || !airborne() || flightState.grounded || (!automatic && flightState.mode === 'autopilot')) return;
   const continuingShow = automatic && flightState.mode === 'auto';
   captureAttitude();
   origin.copy(rig.position);
@@ -76,7 +75,7 @@ const previousManualPose = new T.Euler(0, 0, 0, 'YZX');
 let manualSampleTime = -Infinity;
 
 function engageAutopilot() {
-  if (clubActive() || !flightState.playing || !airborne()) return;
+  if (clubActive() || !flightState.playing || !airborne() || flightState.grounded) return;
   captureAttitude();
   let angularVelocity;
   if (flightState.mode === 'manual' && manualSampleTime === flightState.clock) {
@@ -187,19 +186,18 @@ function poseAct() {
 // while an established bank continues to redirect the flight path.
 const manualState = {};
 
-function flyWithStick(dt) {
-  manualState.q = rig.quaternion.toArray();
-  manualState.rollRate = flightState.rollRate;
-  manualState.pitchRate = flightState.pitchRate;
-  manualState.mult = flightState.mult;
-  rotateManual(manualState, horizontalInput(), -verticalInput(), dt);
-  flightState.rollRate = manualState.rollRate;
-  flightState.pitchRate = manualState.pitchRate;
+function flyWithStick(dt, input, time) {
+  const { x, y, z } = rig.position;
+  const { heading, pitch, bank, rollRate, pitchRate, mult, airspeed, grounded, gear, gearDown } = flightState;
+  Object.assign(manualState, { x, y, z, q: rig.quaternion.toArray(), heading, pitch, roll: bank,
+    rollRate, pitchRate, mult, speed: airspeed, grounded, gear, gearDown });
+  const result = stepFlight(manualState, input, dt, time, { wrapPosition: false });
+  rig.position.set(manualState.x, manualState.y, manualState.z);
   rig.quaternion.fromArray(manualState.q);
-  forwardVec.copy(forward).applyQuaternion(rig.quaternion);
-  rig.position.addScaledVector(forwardVec, flightState.airspeed * dt).addScaledVector(airWind, dt);
-  if (Math.hypot(forwardVec.x, forwardVec.z) > 0.06)
-    flightState.heading = Math.atan2(-forwardVec.z, forwardVec.x);
+  Object.assign(flightState, { heading: manualState.heading, pitch: manualState.pitch, bank: manualState.roll,
+    rollRate: manualState.rollRate, pitchRate: manualState.pitchRate, airspeed: manualState.speed,
+    mult: manualState.mult, grounded: manualState.grounded, gear: manualState.gear, gearDown: manualState.gearDown });
+  return result;
 }
 
 function followAct(dt, time) {
@@ -211,15 +209,19 @@ function followAct(dt, time) {
 }
 
 function updateFlight(dt) {
-  const old = flightOld.copy(rig.position),
-    boost = padInput.boost || keys.has('ShiftLeft') || keys.has('ShiftRight');
-  flightState.mult = updateThrottle(flightState.mult, boost, dt);
-  windAt(old.x, old.y, old.z, flightState.clock, airWind);
-  updateEnergy(dt);
+  const old = flightOld.copy(rig.position), input = pilotFlightInput();
+  const time = challenge.status === 'active' && challenge.timed ? challenge.elapsed : flightState.clock;
+  let result;
+  windAt(old.x, old.y, old.z, time, airWind);
+  if (flightState.mode !== 'manual') {
+    flightState.mult = updateThrottle(flightState.mult, input.boost && !input.brake, dt);
+    const front = airflow.copy(forward).applyQuaternion(rig.quaternion);
+    flightState.airspeed = nextAirspeed(flightState.airspeed, flightState.mult, front.y, dt, input.brake);
+  }
   if (flightState.mode === 'manual') {
     previousManualPose.setFromQuaternion(rig.quaternion);
     manualSampleTime = flightState.clock;
-    flyWithStick(dt);
+    result = flyWithStick(dt, input, time);
   } else if (flightState.mode === 'autopilot') {
     flyAutopilot(dt);
   } else {
@@ -243,8 +245,9 @@ function updateFlight(dt) {
     flightState.actualSpeed = flightState.airspeed;
     lastFlightDt = dt;
   }
-  fire.visible = flightState.mult > 1.08;
+  fire.visible = input.boost && !input.brake && flightState.mult > 1.08;
   fire.scale.x = 0.42 + (flightState.mult - 1) * (1.28 + 0.1 * Math.sin(flightState.clock * 29));
+  return result;
 }
 
 let lastFlightDt = 1 / 60;
@@ -256,11 +259,6 @@ const flightOld = V(),
   glideDirection = V(),
   glideTarget = new T.Quaternion(),
   increment = new T.Quaternion();
-
-function updateEnergy(dt) {
-  const front = airflow.copy(forward).applyQuaternion(rig.quaternion);
-  flightState.airspeed = nextAirspeed(flightState.airspeed, flightState.mult, front.y, dt);
-}
 
 function driftAbandoned(dt) {
   rescueState.freeJetAge += dt;
